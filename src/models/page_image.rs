@@ -11,7 +11,7 @@
 use crate::models;
 use serde::{Deserialize, Serialize};
 
-/// PageImage : An image of one page of a PDF, a PNG of a submission's page or a JPEG of a template's.
+/// PageImage : An image of one page of a PDF, a PNG of a submission's page or a JPEG of a template's. A blank page that was added to a template (its `page_list`) has no image file: it's a white page of this `width` and `height`.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PageImage {
     /// The page number, from 1.
@@ -23,7 +23,7 @@ pub struct PageImage {
     /// The image's height in pixels.
     #[serde(rename = "height")]
     pub height: i32,
-    /// A temporary link to download the image. A submission's is null when your account turns off download links for submissions.
+    /// A temporary link to download the image. A submission's is null when your account turns off download links for submissions, and so is a template's blank page's, which has no image file.
     #[serde(rename = "download_url", deserialize_with = "Option::deserialize")]
     pub download_url: Option<String>,
     /// A link to download a submission's image that doesn't expire: it redirects to a new temporary link. It needs your API token or a signed-in session, except for a submission of a template that makes its submissions public. Null for a template's page images.
@@ -35,7 +35,7 @@ pub struct PageImage {
     /// The image's media type, `image/png` for a submission's pages or `image/jpeg` for a template's.
     #[serde(rename = "content_type")]
     pub content_type: String,
-    /// The image's size in bytes.
+    /// The image's size in bytes. 0 for a template's blank page.
     #[serde(rename = "size")]
     pub size: i32,
     /// The SHA-256 hash of the image. Null for a template's page images.
@@ -47,7 +47,7 @@ pub struct PageImage {
 }
 
 impl PageImage {
-    /// An image of one page of a PDF, a PNG of a submission's page or a JPEG of a template's.
+    /// An image of one page of a PDF, a PNG of a submission's page or a JPEG of a template's. A blank page that was added to a template (its `page_list`) has no image file: it's a white page of this `width` and `height`.
     pub fn new(
         page: i32,
         width: i32,

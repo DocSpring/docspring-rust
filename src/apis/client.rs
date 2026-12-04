@@ -22,6 +22,14 @@ use std::sync::Arc;
 #[async_trait]
 /// The API's operations. [`Client`] sends them, and with the `mockall` feature, `MockApi` stands in for it in tests.
 pub trait Api: Send + Sync {
+    /// POST /jobs/add_page_numbers
+    ///
+    /// Numbers the pages with a label such as "Page 2 of 9", where you choose.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn add_page_numbers(
+        &self,
+        params: AddPageNumbersParams,
+    ) -> Result<models::Job, Error<AddPageNumbersError>>;
+
     /// POST /templates/{template_id}/fields
     ///
     /// Adds fields to a template's draft and returns all of its fields. Publish a version for submissions of published versions to have them. A field with the name of one of the template's fields shares its settings (`type`, `required`, `default`, ...), so a field that sets one to another value is refused: PUT /templates/{template_id}/fields changes them for every field with the name.
@@ -32,11 +40,19 @@ pub trait Api: Send + Sync {
 
     /// POST /support/help
     ///
-    /// Asks DocSpring's AI help a question, and answers it at once from DocSpring's documentation: how to do something, what an error means, whether something is supported. An AI agent calls this first when a request fails or it isn't sure how to do what its user asked. It opens no ticket and reaches no person, so there's nothing to ask the user first.  The answer comes from the documentation and nothing else: it knows nothing about your account, templates or documents. When it doesn't solve the problem, send feedback or open a support ticket (`next`).  It needs no credentials. With them, the question counts against your account's daily limit, which is higher than an anonymous caller's, and higher again for accounts on a paid plan. On a sync.api host the response waits for the answer; on other hosts it's the pending help request, to get until its `state` isn't `pending`.
+    /// Asks DocSpring's AI help a question: how to do something, what an error means, whether something is supported. An AI agent calls this first when a request fails or it isn't sure how to do what its user asked. It opens no ticket and reaches no person, so there's nothing to ask the user first.  It answers from what DocSpring has published: the documentation, this API reference, the changelog, the agent skills, and support notes on known limitations and what's planned. It knows nothing about your account, templates or documents. When it doesn't solve the problem, send feedback or open a support ticket (`next`). For a follow-up, send the questions and answers so far as `conversation`.  Tokens and keys it recognises, and the values of a submission's `data` object, are removed from the question before it's stored or answered. It needs no credentials. With them, the question counts against your account's daily limit, which is higher than an anonymous caller's, and higher again for accounts on a paid plan. On a sync.api host the response waits for the answer; on other hosts it's the pending help request, to get until its `state` isn't `pending`.
     async fn ask_support_help(
         &self,
         params: AskSupportHelpParams,
     ) -> Result<models::SupportHelp, Error<AskSupportHelpError>>;
+
+    /// POST /jobs/compress_pdf
+    ///
+    /// Makes a PDF smaller without losing quality: streams are recompressed and objects packed, and images keep their quality.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn compress_pdf(
+        &self,
+        params: CompressPdfParams,
+    ) -> Result<models::Job, Error<CompressPdfError>>;
 
     /// POST /templates/{template_id}/copy
     ///
@@ -150,6 +166,14 @@ pub trait Api: Send + Sync {
         params: CreateWebhookParams,
     ) -> Result<models::Webhook, Error<CreateWebhookError>>;
 
+    /// POST /jobs/decrypt_pdf
+    ///
+    /// Removes the password and permissions from a PDF you have the password for.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn decrypt_pdf(
+        &self,
+        params: DecryptPdfParams,
+    ) -> Result<models::Job, Error<DecryptPdfError>>;
+
     /// DELETE /email_actions/{email_action_id}
     ///
     /// Deletes one of your account's email actions, with every template's customization of it. Emails it has already queued for submissions aren't sent. Submissions keep the record of the emails it sent.
@@ -198,6 +222,14 @@ pub trait Api: Send + Sync {
         params: DeleteFolderParams,
     ) -> Result<models::Folder, Error<DeleteFolderError>>;
 
+    /// DELETE /jobs/{job_id}
+    ///
+    /// Deletes a job's files now, instead of when it expires, and returns the expired job. A job that hasn't finished is cancelled: it fails with an `error_message` saying it was deleted, and isn't charged.
+    async fn delete_job(
+        &self,
+        params: DeleteJobParams,
+    ) -> Result<models::Job, Error<DeleteJobError>>;
+
     /// DELETE /templates/{template_id}
     ///
     /// Deletes a template's draft and all of its published versions, or one published version (`version`). Returns the template as it was before it was deleted. A deleted template can be restored from Trash in the dashboard for a limited time; a single deleted version can't.
@@ -214,6 +246,14 @@ pub trait Api: Send + Sync {
         params: DeleteWebhookParams,
     ) -> Result<models::Webhook, Error<DeleteWebhookError>>;
 
+    /// POST /jobs/encrypt_pdf
+    ///
+    /// Encrypts a PDF with AES-256: a password to open it, and limits on printing, copying and changes. Passwords are never shown in the job's `options`.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn encrypt_pdf(
+        &self,
+        params: EncryptPdfParams,
+    ) -> Result<models::Job, Error<EncryptPdfError>>;
+
     /// DELETE /combined_pdfs/{combined_pdf_id}
     ///
     /// Deletes a combined PDF's PDF and returns the expired combined PDF.
@@ -229,6 +269,22 @@ pub trait Api: Send + Sync {
         &self,
         params: ExpireSubmissionParams,
     ) -> Result<models::Submission, Error<ExpireSubmissionError>>;
+
+    /// POST /jobs/extract_pages
+    ///
+    /// Makes a PDF of the pages you list, in that order. Use it to remove or reorder pages too.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn extract_pages(
+        &self,
+        params: ExtractPagesParams,
+    ) -> Result<models::Job, Error<ExtractPagesError>>;
+
+    /// POST /jobs/flatten_pdf
+    ///
+    /// Draws a PDF's form fields and annotations into its pages, so they can't be changed.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn flatten_pdf(
+        &self,
+        params: FlattenPdfParams,
+    ) -> Result<models::Job, Error<FlattenPdfError>>;
 
     /// POST /submissions/{submission_id}/generate_files
     ///
@@ -293,6 +349,11 @@ pub trait Api: Send + Sync {
         &self,
         params: GetFolderParams,
     ) -> Result<models::Folder, Error<GetFolderError>>;
+
+    /// GET /jobs/{job_id}
+    ///
+    /// Returns a job, with temporary links to download the files it made once it has run.
+    async fn get_job(&self, params: GetJobParams) -> Result<models::Job, Error<GetJobError>>;
 
     /// GET /uploads/presign
     ///
@@ -365,7 +426,7 @@ pub trait Api: Send + Sync {
 
     /// GET /templates/{template_id}/page_images
     ///
-    /// Returns a JPEG image of each page of a PDF template's PDF, with temporary links to download them: the draft's PDF, or a published version's. Use them to see the pages that fields are placed on.
+    /// Returns a JPEG image of each page of a PDF template, with temporary links to download them: the draft's pages, or a published version's. Use them to see the pages that fields are placed on. They're the pages the template's generated PDFs have, in their order (its `page_list`).
     async fn get_template_page_images(
         &self,
         params: GetTemplatePageImagesParams,
@@ -394,6 +455,22 @@ pub trait Api: Send + Sync {
         &self,
         params: GetWebhookParams,
     ) -> Result<models::Webhook, Error<GetWebhookError>>;
+
+    /// POST /jobs/html_to_pdf
+    ///
+    /// Converts a page of HTML and CSS to PDF, with the page size, margins, header and footer you send. DocSpring's Standard engine converts it, which doesn't run JavaScript: a page with a script element fails. To fill a page in with data, make it an HTML template instead.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn html_to_pdf(
+        &self,
+        params: HtmlToPdfParams,
+    ) -> Result<models::Job, Error<HtmlToPdfError>>;
+
+    /// POST /jobs/images_to_pdf
+    ///
+    /// Makes a PDF with one PNG or JPEG image on each page, in order.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn images_to_pdf(
+        &self,
+        params: ImagesToPdfParams,
+    ) -> Result<models::Job, Error<ImagesToPdfError>>;
 
     /// GET /email_actions
     ///
@@ -443,6 +520,14 @@ pub trait Api: Send + Sync {
         params: ListFoldersParams,
     ) -> Result<models::FolderList, Error<ListFoldersError>>;
 
+    /// GET /jobs
+    ///
+    /// Returns the jobs in your account, newest first, one page at a time. Filter them by tool with `operation`.
+    async fn list_jobs(
+        &self,
+        params: ListJobsParams,
+    ) -> Result<models::JobList, Error<ListJobsError>>;
+
     /// GET /submissions
     ///
     /// Returns the submissions in your account, newest first, one page at a time. Each one is a summary: its `data` is null unless you pass `include_data=true`, and its `files` are empty unless you pass `include_files=true`. Get a submission by its ID for its signature requests, uploads and page images.
@@ -491,6 +576,14 @@ pub trait Api: Send + Sync {
         params: ListWebhooksParams,
     ) -> Result<models::WebhookList, Error<ListWebhooksError>>;
 
+    /// POST /jobs/markdown_to_pdf
+    ///
+    /// Converts GitHub Flavored Markdown to PDF with DocSpring's stylesheet for Markdown, and your own CSS after it.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn markdown_to_pdf(
+        &self,
+        params: MarkdownToPdfParams,
+    ) -> Result<models::Job, Error<MarkdownToPdfError>>;
+
     /// POST /folders/{folder_id}/move
     ///
     /// Moves a folder into another folder, or to the root with `parent_folder_id: null`. Its templates and folders move with it. A folder can't move into itself or one of its own folders.
@@ -509,11 +602,27 @@ pub trait Api: Send + Sync {
 
     /// POST /support/tickets
     ///
-    /// Opens a support ticket with the DocSpring team, for when you're blocked, got a wrong result or need an answer. A person on the team reads every ticket and replies on it. The reply is also emailed to the user the API token or connected app belongs to (`notifications.email`), and `watch_url` says when the ticket changes.  An AI agent asks its user before opening a ticket, showing them everything it would send, unless the user asked for the ticket (`source: user`). For something that only got in the way, send feedback instead. Every API token and connected app can open tickets, whatever its scopes. An account can open 20 tickets in 24 hours.
+    /// Opens a support ticket with the DocSpring team, for when you're blocked, got a wrong result or need an answer. A person on the team reads every ticket and replies on it. The reply is also emailed to the user the API token or connected app belongs to (`notifications.email`), and `watch_url` says when the ticket changes.  An AI agent asks its user before opening a ticket, showing them everything it would send, unless the user asked for the ticket (`source: user`). For something that only got in the way, send feedback instead. Every API token and connected app can open tickets, whatever its scopes. An account can open 20 tickets in 24 hours. Tokens and keys DocSpring recognises, and the values of a submission's `data` object, are removed from tickets and replies before they're stored.
     async fn open_support_ticket(
         &self,
         params: OpenSupportTicketParams,
     ) -> Result<models::SupportTicket, Error<OpenSupportTicketError>>;
+
+    /// POST /jobs/pdf_to_images
+    ///
+    /// Renders pages as PNG or JPEG images, one file per page, up to 100 pages a job. A submission's page images are free with POST /submissions/{submission_id}/generate_files.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn pdf_to_images(
+        &self,
+        params: PdfToImagesParams,
+    ) -> Result<models::Job, Error<PdfToImagesError>>;
+
+    /// POST /jobs/pdf_to_text
+    ///
+    /// Extracts a PDF's text into a .txt file, in reading order. Scanned pages have no text (there's no OCR yet).  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn pdf_to_text(
+        &self,
+        params: PdfToTextParams,
+    ) -> Result<models::Job, Error<PdfToTextError>>;
 
     /// POST /templates/{template_id}/publish_version
     ///
@@ -563,6 +672,14 @@ pub trait Api: Send + Sync {
         params: RestoreTemplateVersionParams,
     ) -> Result<models::Template, Error<RestoreTemplateVersionError>>;
 
+    /// POST /jobs/rotate_pages
+    ///
+    /// Turns pages by 90, 180 or 270 degrees, added to each page's own rotation.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn rotate_pages(
+        &self,
+        params: RotatePagesParams,
+    ) -> Result<models::Job, Error<RotatePagesError>>;
+
     /// POST /email_actions/{email_action_id}/test_email
     ///
     /// Sends the account email action's email to the API token's user only, as it would go for one template it sends for, with each field shown as its name in brackets, so you can check how it looks. When the email action attaches its files and that template is a PDF template, the test attaches the template's blank PDF. It isn't recorded on any submission.
@@ -581,11 +698,16 @@ pub trait Api: Send + Sync {
 
     /// POST /support/feedback
     ///
-    /// Tells the DocSpring team about something that got in the way while the work still got done: a confusing error, a missing feature, wrong documentation, a bug you worked around, or an idea. For AI agents as much as people: an agent sends it without asking its user, at most once per distinct problem, and tells them afterwards.  Nobody replies to feedback, and it can't be read back. When you're blocked or need an answer, open a support ticket instead. Every API token and connected app can send feedback, whatever its scopes. An account can send 50 pieces of feedback in 24 hours.
+    /// Tells the DocSpring team about something that got in the way while the work still got done: a confusing error, a missing feature, wrong documentation, a bug you worked around, or an idea. For AI agents as much as people: an agent sends it without asking its user, at most once per distinct problem, and tells them afterwards.  Nobody replies to feedback, and it can't be read back. When you're blocked or need an answer, open a support ticket instead. Every API token and connected app can send feedback, whatever its scopes. An account can send 50 pieces of feedback in 24 hours. Tokens and keys DocSpring recognises, and the values of a submission's `data` object, are removed before it's stored.
     async fn send_support_feedback(
         &self,
         params: SendSupportFeedbackParams,
     ) -> Result<models::SupportFeedback, Error<SendSupportFeedbackError>>;
+
+    /// POST /jobs/split_pdf
+    ///
+    /// Splits a PDF into a file per page, a file every few pages (`pages_per_file`), or a file per range (`ranges`).  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn split_pdf(&self, params: SplitPdfParams) -> Result<models::Job, Error<SplitPdfError>>;
 
     /// GET /authentication
     ///
@@ -689,6 +811,14 @@ pub trait Api: Send + Sync {
         &self,
         params: VerifyEmailDomainParams,
     ) -> Result<models::EmailDomain, Error<VerifyEmailDomainError>>;
+
+    /// POST /jobs/watermark_pdf
+    ///
+    /// Puts text across the pages, such as CONFIDENTIAL, over or under their content.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn watermark_pdf(
+        &self,
+        params: WatermarkPdfParams,
+    ) -> Result<models::Job, Error<WatermarkPdfError>>;
 }
 
 /// Sends requests to DocSpring's API. Build one with [`Client::builder`] or [`Client::from_env`]. Its methods are the
@@ -702,6 +832,19 @@ impl Client {
     pub fn new(configuration: Arc<configuration::Configuration>) -> Self {
         Self { configuration }
     }
+}
+
+/// struct for passing parameters to the method [`Api::add_page_numbers`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct AddPageNumbersParams {
+    /// The PDF, and where to put the page numbers.
+    pub body: models::AddPageNumbersRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
 }
 
 /// struct for passing parameters to the method [`Api::add_template_fields`]
@@ -725,6 +868,19 @@ pub struct AskSupportHelpParams {
     /// A question about DocSpring. Never include secrets, credentials or your users' data.
     pub body: models::AskSupportHelpRequest,
     /// On a sync.api host, whether to wait for the answer (the default). With `false`, and on other hosts, the response is the pending help request: get it until its `state` isn't `pending`.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::compress_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct CompressPdfParams {
+    /// The PDF to compress. Compression is lossless: streams are recompressed and objects packed, and images keep their quality. A PDF that can't be made smaller comes back as it was.
+    pub body: models::CompressPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
     pub wait: Option<bool>,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
@@ -908,6 +1064,19 @@ pub struct CreateWebhookParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::decrypt_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct DecryptPdfParams {
+    /// The encrypted PDF and its password. A PDF that only limits printing or copying opens without one, and decrypting it removes the limits.
+    pub body: models::DecryptPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::delete_account_email_action`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -978,6 +1147,17 @@ pub struct DeleteFolderParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::delete_job`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct DeleteJobParams {
+    /// The job's ID.
+    pub job_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::delete_template`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1002,6 +1182,19 @@ pub struct DeleteWebhookParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::encrypt_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct EncryptPdfParams {
+    /// The PDF, and the passwords and permissions to encrypt it with (AES-256).
+    pub body: models::EncryptPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::expire_combined_pdf`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1020,6 +1213,32 @@ pub struct ExpireCombinedPdfParams {
 pub struct ExpireSubmissionParams {
     /// The submission's ID.
     pub submission_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::extract_pages`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct ExtractPagesParams {
+    /// The PDF, and the pages to put in the new one.
+    pub body: models::ExtractPagesRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::flatten_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct FlattenPdfParams {
+    /// The PDF whose form fields and annotations become part of its pages, so they can't be changed.
+    pub body: models::FlattenPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1104,6 +1323,15 @@ pub struct GetEmailDomainParams {
 pub struct GetFolderParams {
     /// The folder's ID.
     pub folder_id: String,
+}
+
+/// struct for passing parameters to the method [`Api::get_job`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct GetJobParams {
+    /// The job's ID.
+    pub job_id: String,
 }
 
 /// struct for passing parameters to the method [`Api::get_signature_request`]
@@ -1234,6 +1462,32 @@ pub struct GetWebhookParams {
     pub webhook_id: String,
 }
 
+/// struct for passing parameters to the method [`Api::html_to_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct HtmlToPdfParams {
+    /// A page of HTML to convert to PDF, as `html` or as a file in `input` (one of them), with the page's settings. The Standard engine converts it unless you ask for Chromium: it doesn't run JavaScript, so a page with a script element fails with a message that says to send `engine` `chromium`. Images, stylesheets and fonts the page links to are downloaded, and on the Standard engine a link that can't be downloaded fails the job with a message naming it.
+    pub body: models::HtmltoPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::images_to_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct ImagesToPdfParams {
+    /// The PNG and JPEG images, one per page, in order.
+    pub body: models::ImagesToPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::list_account_email_actions`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1298,6 +1552,19 @@ pub struct ListEmailDomainsParams {
 pub struct ListFoldersParams {
     /// Only list the folders in this folder. Without it, the list has every folder, at any depth.
     pub parent_folder_id: Option<String>,
+    /// How many items to return (1-100, default 50).
+    pub limit: Option<i32>,
+    /// The previous page's `next_cursor`, to get the next page. It's the ID of that page's last item, so get the next page before you delete or change the items on this one.
+    pub cursor: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::list_jobs`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct ListJobsParams {
+    /// Only list jobs that ran this tool.
+    pub operation: Option<models::JobOperationFilter>,
     /// How many items to return (1-100, default 50).
     pub limit: Option<i32>,
     /// The previous page's `next_cursor`, to get the next page. It's the ID of that page's last item, so get the next page before you delete or change the items on this one.
@@ -1418,6 +1685,19 @@ pub struct ListWebhooksParams {
     pub cursor: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::markdown_to_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct MarkdownToPdfParams {
+    /// Markdown to convert to PDF, as `markdown` or as a file in `input` (one of them), with the page's settings. GitHub Flavored Markdown: tables, task lists, strikethrough and raw HTML. DocSpring's stylesheet for Markdown styles it, and your `css` is added after it.
+    pub body: models::MarkdownToPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::move_folder`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1451,6 +1731,32 @@ pub struct MoveTemplateParams {
 pub struct OpenSupportTicketParams {
     /// A problem that blocks the user, a wrong result or a question for the DocSpring team. Never include secrets, credentials or your users' data.
     pub body: models::OpenSupportTicketRequest,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::pdf_to_images`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct PdfToImagesParams {
+    /// The PDF, and how to render its pages. Each page becomes one image file, up to 100 pages a job. A submission's page images are free with POST /submissions/{submission_id}/generate_files.
+    pub body: models::PdftoImagesRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::pdf_to_text`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct PdfToTextParams {
+    /// The PDF whose text to extract into a .txt file. Scanned pages have no text (there's no OCR yet).
+    pub body: models::PdftoTextRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1533,6 +1839,19 @@ pub struct RestoreTemplateVersionParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::rotate_pages`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct RotatePagesParams {
+    /// The PDF, and the pages to rotate.
+    pub body: models::RotatePagesRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::send_account_email_action_test_email`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1566,6 +1885,19 @@ pub struct SendEmailActionTestEmailParams {
 pub struct SendSupportFeedbackParams {
     /// Something about DocSpring that got in the way while the work still got done. Never include secrets, credentials or your users' data.
     pub body: models::SendSupportFeedbackRequest,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::split_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct SplitPdfParams {
+    /// The PDF to split, and where to split it. A job makes at most 100 files.
+    pub body: models::SplitPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1760,8 +2092,125 @@ pub struct VerifyEmailDomainParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::watermark_pdf`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct WatermarkPdfParams {
+    /// The PDF, and the text to put across its pages.
+    pub body: models::WatermarkPdfRequest,
+    /// Wait until the job has run before responding. Default true on sync.api hosts.
+    pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 #[async_trait]
 impl Api for Client {
+    /// Numbers the pages with a label such as "Page 2 of 9", where you choose.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn add_page_numbers(
+        &self,
+        params: AddPageNumbersParams,
+    ) -> Result<models::Job, Error<AddPageNumbersError>> {
+        let AddPageNumbersParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/jobs/add_page_numbers",
+            local_var_configuration.base_path
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "addPageNumbers",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<AddPageNumbersError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(AddPageNumbersError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Adds fields to a template's draft and returns all of its fields. Publish a version for submissions of published versions to have them. A field with the name of one of the template's fields shares its settings (`type`, `required`, `default`, ...), so a field that sets one to another value is refused: PUT /templates/{template_id}/fields changes them for every field with the name.
     async fn add_template_fields(
         &self,
@@ -1860,7 +2309,7 @@ impl Api for Client {
         }
     }
 
-    /// Asks DocSpring's AI help a question, and answers it at once from DocSpring's documentation: how to do something, what an error means, whether something is supported. An AI agent calls this first when a request fails or it isn't sure how to do what its user asked. It opens no ticket and reaches no person, so there's nothing to ask the user first.  The answer comes from the documentation and nothing else: it knows nothing about your account, templates or documents. When it doesn't solve the problem, send feedback or open a support ticket (`next`).  It needs no credentials. With them, the question counts against your account's daily limit, which is higher than an anonymous caller's, and higher again for accounts on a paid plan. On a sync.api host the response waits for the answer; on other hosts it's the pending help request, to get until its `state` isn't `pending`.
+    /// Asks DocSpring's AI help a question: how to do something, what an error means, whether something is supported. An AI agent calls this first when a request fails or it isn't sure how to do what its user asked. It opens no ticket and reaches no person, so there's nothing to ask the user first.  It answers from what DocSpring has published: the documentation, this API reference, the changelog, the agent skills, and support notes on known limitations and what's planned. It knows nothing about your account, templates or documents. When it doesn't solve the problem, send feedback or open a support ticket (`next`). For a follow-up, send the questions and answers so far as `conversation`.  Tokens and keys it recognises, and the values of a submission's `data` object, are removed from the question before it's stored or answered. It needs no credentials. With them, the question counts against your account's daily limit, which is higher than an anonymous caller's, and higher again for accounts on a paid plan. On a sync.api host the response waits for the answer; on other hosts it's the pending help request, to get until its `state` isn't `pending`.
     async fn ask_support_help(
         &self,
         params: AskSupportHelpParams,
@@ -1941,6 +2390,107 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(AskSupportHelpError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Makes a PDF smaller without losing quality: streams are recompressed and objects packed, and images keep their quality.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn compress_pdf(
+        &self,
+        params: CompressPdfParams,
+    ) -> Result<models::Job, Error<CompressPdfError>> {
+        let CompressPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/compress_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "compressPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<CompressPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CompressPdfError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -3325,6 +3875,107 @@ impl Api for Client {
         }
     }
 
+    /// Removes the password and permissions from a PDF you have the password for.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn decrypt_pdf(
+        &self,
+        params: DecryptPdfParams,
+    ) -> Result<models::Job, Error<DecryptPdfError>> {
+        let DecryptPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/decrypt_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "decryptPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<DecryptPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DecryptPdfError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Deletes one of your account's email actions, with every template's customization of it. Emails it has already queued for submissions aren't sent. Submissions keep the record of the emails it sent.
     async fn delete_account_email_action(
         &self,
@@ -3871,6 +4522,99 @@ impl Api for Client {
         }
     }
 
+    /// Deletes a job's files now, instead of when it expires, and returns the expired job. A job that hasn't finished is cancelled: it fails with an `error_message` saying it was deleted, and isn't charged.
+    async fn delete_job(
+        &self,
+        params: DeleteJobParams,
+    ) -> Result<models::Job, Error<DeleteJobError>> {
+        let DeleteJobParams {
+            job_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/jobs/{job_id}",
+            local_var_configuration.base_path,
+            job_id = crate::apis::urlencode(job_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "deleteJob",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<DeleteJobError> = match local_var_status.as_u16() {
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DeleteJobError::Status403),
+                404 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DeleteJobError::Status404),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DeleteJobError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DeleteJobError::Status429),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(DeleteJobError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Deletes a template's draft and all of its published versions, or one published version (`version`). Returns the template as it was before it was deleted. A deleted template can be restored from Trash in the dashboard for a limited time; a single deleted version can't.
     async fn delete_template(
         &self,
@@ -4062,6 +4806,107 @@ impl Api for Client {
         }
     }
 
+    /// Encrypts a PDF with AES-256: a password to open it, and limits on printing, copying and changes. Passwords are never shown in the job's `options`.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn encrypt_pdf(
+        &self,
+        params: EncryptPdfParams,
+    ) -> Result<models::Job, Error<EncryptPdfError>> {
+        let EncryptPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/encrypt_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "encryptPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<EncryptPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(EncryptPdfError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Deletes a combined PDF's PDF and returns the expired combined PDF.
     async fn expire_combined_pdf(
         &self,
@@ -4237,6 +5082,208 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(ExpireSubmissionError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Makes a PDF of the pages you list, in that order. Use it to remove or reorder pages too.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn extract_pages(
+        &self,
+        params: ExtractPagesParams,
+    ) -> Result<models::Job, Error<ExtractPagesError>> {
+        let ExtractPagesParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/extract_pages", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "extractPages",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<ExtractPagesError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ExtractPagesError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Draws a PDF's form fields and annotations into its pages, so they can't be changed.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn flatten_pdf(
+        &self,
+        params: FlattenPdfParams,
+    ) -> Result<models::Job, Error<FlattenPdfError>> {
+        let FlattenPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/flatten_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "flattenPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<FlattenPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(FlattenPdfError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -4941,6 +5988,86 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(GetFolderError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Returns a job, with temporary links to download the files it made once it has run.
+    async fn get_job(&self, params: GetJobParams) -> Result<models::Job, Error<GetJobError>> {
+        let GetJobParams { job_id } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/jobs/{job_id}",
+            local_var_configuration.base_path,
+            job_id = crate::apis::urlencode(job_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "getJob",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<GetJobError> = match local_var_status.as_u16() {
+                404 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(GetJobError::Status404),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(GetJobError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(GetJobError::Status429),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(GetJobError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -5740,7 +6867,7 @@ impl Api for Client {
         }
     }
 
-    /// Returns a JPEG image of each page of a PDF template's PDF, with temporary links to download them: the draft's PDF, or a published version's. Use them to see the pages that fields are placed on.
+    /// Returns a JPEG image of each page of a PDF template, with temporary links to download them: the draft's pages, or a published version's. Use them to see the pages that fields are placed on. They're the pages the template's generated PDFs have, in their order (its `page_list`).
     async fn get_template_page_images(
         &self,
         params: GetTemplatePageImagesParams,
@@ -6082,6 +7209,208 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(GetWebhookError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Converts a page of HTML and CSS to PDF, with the page size, margins, header and footer you send. DocSpring's Standard engine converts it, which doesn't run JavaScript: a page with a script element fails. To fill a page in with data, make it an HTML template instead.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn html_to_pdf(
+        &self,
+        params: HtmlToPdfParams,
+    ) -> Result<models::Job, Error<HtmlToPdfError>> {
+        let HtmlToPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/html_to_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "htmlToPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<HtmlToPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(HtmlToPdfError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Makes a PDF with one PNG or JPEG image on each page, in order.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn images_to_pdf(
+        &self,
+        params: ImagesToPdfParams,
+    ) -> Result<models::Job, Error<ImagesToPdfError>> {
+        let ImagesToPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/images_to_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "imagesToPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<ImagesToPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ImagesToPdfError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -6615,6 +7944,98 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(ListFoldersError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Returns the jobs in your account, newest first, one page at a time. Filter them by tool with `operation`.
+    async fn list_jobs(
+        &self,
+        params: ListJobsParams,
+    ) -> Result<models::JobList, Error<ListJobsError>> {
+        let ListJobsParams {
+            operation,
+            limit,
+            cursor,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = operation {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("operation", &param_value.to_string())]);
+        }
+        if let Some(ref param_value) = limit {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("limit", &param_value.to_string())]);
+        }
+        if let Some(ref param_value) = cursor {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("cursor", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "listJobs",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::JobList`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::JobList`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<ListJobsError> = match local_var_status.as_u16() {
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ListJobsError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ListJobsError::Status429),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(ListJobsError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -7292,6 +8713,108 @@ impl Api for Client {
         }
     }
 
+    /// Converts GitHub Flavored Markdown to PDF with DocSpring's stylesheet for Markdown, and your own CSS after it.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn markdown_to_pdf(
+        &self,
+        params: MarkdownToPdfParams,
+    ) -> Result<models::Job, Error<MarkdownToPdfError>> {
+        let MarkdownToPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str =
+            format!("{}/jobs/markdown_to_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "markdownToPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<MarkdownToPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(MarkdownToPdfError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Moves a folder into another folder, or to the root with `parent_folder_id: null`. Its templates and folders move with it. A folder can't move into itself or one of its own folders.
     async fn move_folder(
         &self,
@@ -7482,7 +9005,7 @@ impl Api for Client {
         }
     }
 
-    /// Opens a support ticket with the DocSpring team, for when you're blocked, got a wrong result or need an answer. A person on the team reads every ticket and replies on it. The reply is also emailed to the user the API token or connected app belongs to (`notifications.email`), and `watch_url` says when the ticket changes.  An AI agent asks its user before opening a ticket, showing them everything it would send, unless the user asked for the ticket (`source: user`). For something that only got in the way, send feedback instead. Every API token and connected app can open tickets, whatever its scopes. An account can open 20 tickets in 24 hours.
+    /// Opens a support ticket with the DocSpring team, for when you're blocked, got a wrong result or need an answer. A person on the team reads every ticket and replies on it. The reply is also emailed to the user the API token or connected app belongs to (`notifications.email`), and `watch_url` says when the ticket changes.  An AI agent asks its user before opening a ticket, showing them everything it would send, unless the user asked for the ticket (`source: user`). For something that only got in the way, send feedback instead. Every API token and connected app can open tickets, whatever its scopes. An account can open 20 tickets in 24 hours. Tokens and keys DocSpring recognises, and the values of a submission's `data` object, are removed from tickets and replies before they're stored.
     async fn open_support_ticket(
         &self,
         params: OpenSupportTicketParams,
@@ -7558,6 +9081,208 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(OpenSupportTicketError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Renders pages as PNG or JPEG images, one file per page, up to 100 pages a job. A submission's page images are free with POST /submissions/{submission_id}/generate_files.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn pdf_to_images(
+        &self,
+        params: PdfToImagesParams,
+    ) -> Result<models::Job, Error<PdfToImagesError>> {
+        let PdfToImagesParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/pdf_to_images", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "pdfToImages",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<PdfToImagesError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToImagesError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Extracts a PDF's text into a .txt file, in reading order. Scanned pages have no text (there's no OCR yet).  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn pdf_to_text(
+        &self,
+        params: PdfToTextParams,
+    ) -> Result<models::Job, Error<PdfToTextError>> {
+        let PdfToTextParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/pdf_to_text", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "pdfToText",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<PdfToTextError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(PdfToTextError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -8147,6 +9872,107 @@ impl Api for Client {
         }
     }
 
+    /// Turns pages by 90, 180 or 270 degrees, added to each page's own rotation.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn rotate_pages(
+        &self,
+        params: RotatePagesParams,
+    ) -> Result<models::Job, Error<RotatePagesError>> {
+        let RotatePagesParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/rotate_pages", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "rotatePages",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<RotatePagesError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(RotatePagesError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Sends the account email action's email to the API token's user only, as it would go for one template it sends for, with each field shown as its name in brackets, so you can check how it looks. When the email action attaches its files and that template is a PDF template, the test attaches the template's blank PDF. It isn't recorded on any submission.
     async fn send_account_email_action_test_email(
         &self,
@@ -8341,7 +10167,7 @@ impl Api for Client {
         }
     }
 
-    /// Tells the DocSpring team about something that got in the way while the work still got done: a confusing error, a missing feature, wrong documentation, a bug you worked around, or an idea. For AI agents as much as people: an agent sends it without asking its user, at most once per distinct problem, and tells them afterwards.  Nobody replies to feedback, and it can't be read back. When you're blocked or need an answer, open a support ticket instead. Every API token and connected app can send feedback, whatever its scopes. An account can send 50 pieces of feedback in 24 hours.
+    /// Tells the DocSpring team about something that got in the way while the work still got done: a confusing error, a missing feature, wrong documentation, a bug you worked around, or an idea. For AI agents as much as people: an agent sends it without asking its user, at most once per distinct problem, and tells them afterwards.  Nobody replies to feedback, and it can't be read back. When you're blocked or need an answer, open a support ticket instead. Every API token and connected app can send feedback, whatever its scopes. An account can send 50 pieces of feedback in 24 hours. Tokens and keys DocSpring recognises, and the values of a submission's `data` object, are removed before it's stored.
     async fn send_support_feedback(
         &self,
         params: SendSupportFeedbackParams,
@@ -8418,6 +10244,107 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(SendSupportFeedbackError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Splits a PDF into a file per page, a file every few pages (`pages_per_file`), or a file per range (`ranges`).  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn split_pdf(&self, params: SplitPdfParams) -> Result<models::Job, Error<SplitPdfError>> {
+        let SplitPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/split_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "splitPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<SplitPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status403),
+                409 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status409),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(SplitPdfError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -9810,6 +11737,120 @@ impl Api for Client {
             Err(Error::ResponseError(local_var_error))
         }
     }
+
+    /// Puts text across the pages, such as CONFIDENTIAL, over or under their content.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
+    async fn watermark_pdf(
+        &self,
+        params: WatermarkPdfParams,
+    ) -> Result<models::Job, Error<WatermarkPdfError>> {
+        let WatermarkPdfParams {
+            body,
+            wait,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!("{}/jobs/watermark_pdf", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = wait {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("wait", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "watermarkPdf",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Job`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Job`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<WatermarkPdfError> = match local_var_status.as_u16() {
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::Status422),
+                402 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::Status402),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::Status403),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::Status429),
+                504 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::Status504),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(WatermarkPdfError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+}
+
+/// struct for typed errors of method [`Api::add_page_numbers`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AddPageNumbersError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
 }
 
 /// struct for typed errors of method [`Api::add_template_fields`]
@@ -9829,6 +11870,19 @@ pub enum AddTemplateFieldsError {
 #[serde(untagged)]
 pub enum AskSupportHelpError {
     Status422(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::compress_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CompressPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     Status504(models::ErrorResponse),
     UnknownValue(serde_json::Value),
@@ -10002,6 +12056,19 @@ pub enum CreateWebhookError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::decrypt_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DecryptPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::delete_account_email_action`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -10062,6 +12129,17 @@ pub enum DeleteFolderError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::delete_job`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DeleteJobError {
+    Status403(models::ErrorResponse),
+    Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::delete_template`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -10084,6 +12162,19 @@ pub enum DeleteWebhookError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::encrypt_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum EncryptPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::expire_combined_pdf`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -10103,6 +12194,32 @@ pub enum ExpireSubmissionError {
     Status404(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::extract_pages`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ExtractPagesError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::flatten_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum FlattenPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
     UnknownValue(serde_json::Value),
 }
 
@@ -10184,6 +12301,16 @@ pub enum GetEmailDomainError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GetFolderError {
+    Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::get_job`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GetJobError {
     Status404(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
@@ -10321,6 +12448,32 @@ pub enum GetWebhookError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::html_to_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum HtmlToPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::images_to_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ImagesToPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::list_account_email_actions`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -10374,6 +12527,15 @@ pub enum ListEmailDomainsError {
 #[serde(untagged)]
 pub enum ListFoldersError {
     Status422(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::list_jobs`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ListJobsError {
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     UnknownValue(serde_json::Value),
@@ -10440,6 +12602,19 @@ pub enum ListWebhooksError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::markdown_to_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum MarkdownToPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::move_folder`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -10469,6 +12644,32 @@ pub enum OpenSupportTicketError {
     Status422(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::pdf_to_images`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PdfToImagesError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::pdf_to_text`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PdfToTextError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
     UnknownValue(serde_json::Value),
 }
 
@@ -10539,6 +12740,19 @@ pub enum RestoreTemplateVersionError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::rotate_pages`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RotatePagesError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::send_account_email_action_test_email`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -10568,6 +12782,20 @@ pub enum SendSupportFeedbackError {
     Status422(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::split_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SplitPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status409(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
     UnknownValue(serde_json::Value),
 }
 
@@ -10712,5 +12940,18 @@ pub enum ValidateSubmissionError {
 pub enum VerifyEmailDomainError {
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::watermark_pdf`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum WatermarkPdfError {
+    Status422(models::ErrorResponse),
+    Status402(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    Status504(models::ErrorResponse),
     UnknownValue(serde_json::Value),
 }

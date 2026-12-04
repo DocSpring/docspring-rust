@@ -4,8 +4,10 @@ All URIs are relative to *https://sync.api.docspring.com/api/v2*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**add_page_numbers**](Client.md#add_page_numbers) | **POST** /jobs/add_page_numbers | Add page numbers
 [**add_template_fields**](Client.md#add_template_fields) | **POST** /templates/{template_id}/fields | Add fields to a template
 [**ask_support_help**](Client.md#ask_support_help) | **POST** /support/help | Ask for help
+[**compress_pdf**](Client.md#compress_pdf) | **POST** /jobs/compress_pdf | Compress a PDF
 [**copy_template**](Client.md#copy_template) | **POST** /templates/{template_id}/copy | Copy a template
 [**create_account_email_action**](Client.md#create_account_email_action) | **POST** /email_actions | Create an account email action
 [**create_combined_pdf**](Client.md#create_combined_pdf) | **POST** /combined_pdfs | Combine PDFs
@@ -20,16 +22,21 @@ Method | HTTP request | Description
 [**create_template**](Client.md#create_template) | **POST** /templates | Create a template
 [**create_template_preview**](Client.md#create_template_preview) | **POST** /templates/{template_id}/previews | Preview a template with data
 [**create_webhook**](Client.md#create_webhook) | **POST** /webhooks | Create a webhook
+[**decrypt_pdf**](Client.md#decrypt_pdf) | **POST** /jobs/decrypt_pdf | Decrypt a PDF
 [**delete_account_email_action**](Client.md#delete_account_email_action) | **DELETE** /email_actions/{email_action_id} | Delete an account email action
 [**delete_custom_file**](Client.md#delete_custom_file) | **DELETE** /custom_files/{custom_file_id} | Delete a custom file
 [**delete_email_action**](Client.md#delete_email_action) | **DELETE** /templates/{template_id}/email_actions/{email_action_id} | Delete an email action
 [**delete_email_action_customization**](Client.md#delete_email_action_customization) | **DELETE** /templates/{template_id}/email_actions/{email_action_id}/customization | Reset an account email action's customization
 [**delete_email_domain**](Client.md#delete_email_domain) | **DELETE** /email_domains/{email_domain_id} | Remove an email domain
 [**delete_folder**](Client.md#delete_folder) | **DELETE** /folders/{folder_id} | Delete a folder
+[**delete_job**](Client.md#delete_job) | **DELETE** /jobs/{job_id} | Delete a job
 [**delete_template**](Client.md#delete_template) | **DELETE** /templates/{template_id} | Delete a template
 [**delete_webhook**](Client.md#delete_webhook) | **DELETE** /webhooks/{webhook_id} | Delete a webhook
+[**encrypt_pdf**](Client.md#encrypt_pdf) | **POST** /jobs/encrypt_pdf | Encrypt a PDF
 [**expire_combined_pdf**](Client.md#expire_combined_pdf) | **DELETE** /combined_pdfs/{combined_pdf_id} | Expire a combined PDF
 [**expire_submission**](Client.md#expire_submission) | **DELETE** /submissions/{submission_id} | Expire a submission
+[**extract_pages**](Client.md#extract_pages) | **POST** /jobs/extract_pages | Extract pages from a PDF
+[**flatten_pdf**](Client.md#flatten_pdf) | **POST** /jobs/flatten_pdf | Flatten a PDF
 [**generate_submission_files**](Client.md#generate_submission_files) | **POST** /submissions/{submission_id}/generate_files | Generate more files
 [**generate_submission_preview**](Client.md#generate_submission_preview) | **POST** /submissions/{submission_id}/generate_preview | Generate a preview PDF
 [**get_account_email_action**](Client.md#get_account_email_action) | **GET** /email_actions/{email_action_id} | Get an account email action
@@ -38,6 +45,7 @@ Method | HTTP request | Description
 [**get_email_action**](Client.md#get_email_action) | **GET** /templates/{template_id}/email_actions/{email_action_id} | Get an email action
 [**get_email_domain**](Client.md#get_email_domain) | **GET** /email_domains/{email_domain_id} | Get an email domain
 [**get_folder**](Client.md#get_folder) | **GET** /folders/{folder_id} | Get a folder
+[**get_job**](Client.md#get_job) | **GET** /jobs/{job_id} | Get a job
 [**get_presign_url**](Client.md#get_presign_url) | **GET** /uploads/presign | Get a presigned URL to upload a file
 [**get_signature_request**](Client.md#get_signature_request) | **GET** /signature_requests/{signature_request_id} | Get a signature request
 [**get_submission**](Client.md#get_submission) | **GET** /submissions/{submission_id} | Get a submission
@@ -51,30 +59,38 @@ Method | HTTP request | Description
 [**get_template_preview**](Client.md#get_template_preview) | **GET** /templates/{template_id}/previews/{preview_id} | Get a template preview
 [**get_template_schema**](Client.md#get_template_schema) | **GET** /templates/{template_id}/schema | Get the JSON Schema of a template's submission data
 [**get_webhook**](Client.md#get_webhook) | **GET** /webhooks/{webhook_id} | Get a webhook
+[**html_to_pdf**](Client.md#html_to_pdf) | **POST** /jobs/html_to_pdf | Convert HTML to a PDF
+[**images_to_pdf**](Client.md#images_to_pdf) | **POST** /jobs/images_to_pdf | Convert images to a PDF
 [**list_account_email_actions**](Client.md#list_account_email_actions) | **GET** /email_actions | List account email actions
 [**list_combined_pdfs**](Client.md#list_combined_pdfs) | **GET** /combined_pdfs | List combined PDFs
 [**list_custom_files**](Client.md#list_custom_files) | **GET** /custom_files | List custom files
 [**list_email_actions**](Client.md#list_email_actions) | **GET** /templates/{template_id}/email_actions | List email actions
 [**list_email_domains**](Client.md#list_email_domains) | **GET** /email_domains | List email domains
 [**list_folders**](Client.md#list_folders) | **GET** /folders | List folders
+[**list_jobs**](Client.md#list_jobs) | **GET** /jobs | List jobs
 [**list_submissions**](Client.md#list_submissions) | **GET** /submissions | List submissions
 [**list_support_tickets**](Client.md#list_support_tickets) | **GET** /support/tickets | List support tickets
 [**list_template_fields**](Client.md#list_template_fields) | **GET** /templates/{template_id}/fields | List a template's fields
 [**list_template_submissions**](Client.md#list_template_submissions) | **GET** /templates/{template_id}/submissions | List a template's submissions
 [**list_templates**](Client.md#list_templates) | **GET** /templates | List templates
 [**list_webhooks**](Client.md#list_webhooks) | **GET** /webhooks | List webhooks
+[**markdown_to_pdf**](Client.md#markdown_to_pdf) | **POST** /jobs/markdown_to_pdf | Convert Markdown to a PDF
 [**move_folder**](Client.md#move_folder) | **POST** /folders/{folder_id}/move | Move a folder
 [**move_template**](Client.md#move_template) | **POST** /templates/{template_id}/move | Move a template to a folder
 [**open_support_ticket**](Client.md#open_support_ticket) | **POST** /support/tickets | Open a support ticket
+[**pdf_to_images**](Client.md#pdf_to_images) | **POST** /jobs/pdf_to_images | Render PDF pages as images
+[**pdf_to_text**](Client.md#pdf_to_text) | **POST** /jobs/pdf_to_text | Extract text from a PDF
 [**publish_template_version**](Client.md#publish_template_version) | **POST** /templates/{template_id}/publish_version | Publish a template version
 [**remove_template_fields**](Client.md#remove_template_fields) | **POST** /templates/{template_id}/fields/remove | Remove fields from a template
 [**rename_folder**](Client.md#rename_folder) | **POST** /folders/{folder_id}/rename | Rename a folder
 [**reorder_template_fields**](Client.md#reorder_template_fields) | **POST** /templates/{template_id}/fields/reorder | Reorder a template's fields
 [**reply_to_support_ticket**](Client.md#reply_to_support_ticket) | **POST** /support/tickets/{ticket_id}/replies | Reply to a support ticket
 [**restore_template_version**](Client.md#restore_template_version) | **POST** /templates/{template_id}/restore_version | Restore a template version
+[**rotate_pages**](Client.md#rotate_pages) | **POST** /jobs/rotate_pages | Rotate pages
 [**send_account_email_action_test_email**](Client.md#send_account_email_action_test_email) | **POST** /email_actions/{email_action_id}/test_email | Send a test email for an account email action
 [**send_email_action_test_email**](Client.md#send_email_action_test_email) | **POST** /templates/{template_id}/email_actions/{email_action_id}/test_email | Send a test email
 [**send_support_feedback**](Client.md#send_support_feedback) | **POST** /support/feedback | Send feedback
+[**split_pdf**](Client.md#split_pdf) | **POST** /jobs/split_pdf | Split a PDF
 [**test_authentication**](Client.md#test_authentication) | **GET** /authentication | Test authentication
 [**update_account_email_action**](Client.md#update_account_email_action) | **PUT** /email_actions/{email_action_id} | Update an account email action
 [**update_email_action**](Client.md#update_email_action) | **PUT** /templates/{template_id}/email_actions/{email_action_id} | Update an email action
@@ -88,7 +104,42 @@ Method | HTTP request | Description
 [**upload_template_document**](Client.md#upload_template_document) | **PUT** /templates/{template_id}/document/upload | Replace a template's document with an uploaded file
 [**validate_submission**](Client.md#validate_submission) | **POST** /templates/{template_id}/submissions/validate | Check a submission without creating it
 [**verify_email_domain**](Client.md#verify_email_domain) | **POST** /email_domains/{email_domain_id}/verify | Verify an email domain
+[**watermark_pdf**](Client.md#watermark_pdf) | **POST** /jobs/watermark_pdf | Watermark a PDF
 
+
+
+## add_page_numbers
+
+> async fn add_page_numbers(&self, params: AddPageNumbersParams) -> Result<models::Job, Error<AddPageNumbersError>>
+Add page numbers
+
+Numbers the pages with a label such as "Page 2 of 9", where you choose.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `AddPageNumbersParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**AddPageNumbersRequest**](AddPageNumbersRequest.md) | The PDF, and where to put the page numbers. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
 ## add_template_fields
@@ -130,7 +181,7 @@ Name | Type | Description  | Required | Notes
 > async fn ask_support_help(&self, params: AskSupportHelpParams) -> Result<models::SupportHelp, Error<AskSupportHelpError>>
 Ask for help
 
-Asks DocSpring's AI help a question, and answers it at once from DocSpring's documentation: how to do something, what an error means, whether something is supported. An AI agent calls this first when a request fails or it isn't sure how to do what its user asked. It opens no ticket and reaches no person, so there's nothing to ask the user first.  The answer comes from the documentation and nothing else: it knows nothing about your account, templates or documents. When it doesn't solve the problem, send feedback or open a support ticket (`next`).  It needs no credentials. With them, the question counts against your account's daily limit, which is higher than an anonymous caller's, and higher again for accounts on a paid plan. On a sync.api host the response waits for the answer; on other hosts it's the pending help request, to get until its `state` isn't `pending`. 
+Asks DocSpring's AI help a question: how to do something, what an error means, whether something is supported. An AI agent calls this first when a request fails or it isn't sure how to do what its user asked. It opens no ticket and reaches no person, so there's nothing to ask the user first.  It answers from what DocSpring has published: the documentation, this API reference, the changelog, the agent skills, and support notes on known limitations and what's planned. It knows nothing about your account, templates or documents. When it doesn't solve the problem, send feedback or open a support ticket (`next`). For a follow-up, send the questions and answers so far as `conversation`.  Tokens and keys it recognises, and the values of a submission's `data` object, are removed from the question before it's stored or answered. It needs no credentials. With them, the question counts against your account's daily limit, which is higher than an anonymous caller's, and higher again for accounts on a paid plan. On a sync.api host the response waits for the answer; on other hosts it's the pending help request, to get until its `state` isn't `pending`. 
 
 ### Parameters
 
@@ -146,6 +197,40 @@ Name | Type | Description  | Required | Notes
 ### Return type
 
 [**models::SupportHelp**](SupportHelp.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## compress_pdf
+
+> async fn compress_pdf(&self, params: CompressPdfParams) -> Result<models::Job, Error<CompressPdfError>>
+Compress a PDF
+
+Makes a PDF smaller without losing quality: streams are recompressed and objects packed, and images keep their quality.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `CompressPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**CompressPdfRequest**](CompressPdfRequest.md) | The PDF to compress. Compression is lossless: streams are recompressed and objects packed, and images keep their quality. A PDF that can't be made smaller comes back as it was. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
 
 ### Authorization
 
@@ -633,6 +718,40 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
+## decrypt_pdf
+
+> async fn decrypt_pdf(&self, params: DecryptPdfParams) -> Result<models::Job, Error<DecryptPdfError>>
+Decrypt a PDF
+
+Removes the password and permissions from a PDF you have the password for.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `DecryptPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**DecryptPdfRequest**](DecryptPdfRequest.md) | The encrypted PDF and its password. A PDF that only limits printing or copying opens without one, and decrypting it removes the limits. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
 ## delete_account_email_action
 
 > async fn delete_account_email_action(&self, params: DeleteAccountEmailActionParams) -> Result<models::EmailAction, Error<DeleteAccountEmailActionError>>
@@ -833,6 +952,39 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
+## delete_job
+
+> async fn delete_job(&self, params: DeleteJobParams) -> Result<models::Job, Error<DeleteJobError>>
+Delete a job
+
+Deletes a job's files now, instead of when it expires, and returns the expired job. A job that hasn't finished is cancelled: it fails with an `error_message` saying it was deleted, and isn't charged.
+
+### Parameters
+
+Set them on `DeleteJobParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**job_id** | **String** | The job's ID. | [required] |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
 ## delete_template
 
 > async fn delete_template(&self, params: DeleteTemplateParams) -> Result<models::Template, Error<DeleteTemplateError>>
@@ -900,6 +1052,40 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
+## encrypt_pdf
+
+> async fn encrypt_pdf(&self, params: EncryptPdfParams) -> Result<models::Job, Error<EncryptPdfError>>
+Encrypt a PDF
+
+Encrypts a PDF with AES-256: a password to open it, and limits on printing, copying and changes. Passwords are never shown in the job's `options`.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `EncryptPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**EncryptPdfRequest**](EncryptPdfRequest.md) | The PDF, and the passwords and permissions to encrypt it with (AES-256). | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
 ## expire_combined_pdf
 
 > async fn expire_combined_pdf(&self, params: ExpireCombinedPdfParams) -> Result<models::CombinedPdf, Error<ExpireCombinedPdfError>>
@@ -961,6 +1147,74 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## extract_pages
+
+> async fn extract_pages(&self, params: ExtractPagesParams) -> Result<models::Job, Error<ExtractPagesError>>
+Extract pages from a PDF
+
+Makes a PDF of the pages you list, in that order. Use it to remove or reorder pages too.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `ExtractPagesParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**ExtractPagesRequest**](ExtractPagesRequest.md) | The PDF, and the pages to put in the new one. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## flatten_pdf
+
+> async fn flatten_pdf(&self, params: FlattenPdfParams) -> Result<models::Job, Error<FlattenPdfError>>
+Flatten a PDF
+
+Draws a PDF's form fields and annotations into its pages, so they can't be changed.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `FlattenPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**FlattenPdfRequest**](FlattenPdfRequest.md) | The PDF whose form fields and annotations become part of its pages, so they can't be changed. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
@@ -1214,6 +1468,38 @@ Name | Type | Description  | Required | Notes
 ### Return type
 
 [**models::Folder**](Folder.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## get_job
+
+> async fn get_job(&self, params: GetJobParams) -> Result<models::Job, Error<GetJobError>>
+Get a job
+
+Returns a job, with temporary links to download the files it made once it has run.
+
+### Parameters
+
+Set them on `GetJobParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**job_id** | **String** | The job's ID. | [required] |
+
+### Return type
+
+[**models::Job**](Job.md)
 
 ### Authorization
 
@@ -1522,7 +1808,7 @@ Name | Type | Description  | Required | Notes
 > async fn get_template_page_images(&self, params: GetTemplatePageImagesParams) -> Result<models::TemplatePageImages, Error<GetTemplatePageImagesError>>
 Get images of a template's pages
 
-Returns a JPEG image of each page of a PDF template's PDF, with temporary links to download them: the draft's PDF, or a published version's. Use them to see the pages that fields are placed on. 
+Returns a JPEG image of each page of a PDF template, with temporary links to download them: the draft's pages, or a published version's. Use them to see the pages that fields are placed on. They're the pages the template's generated PDFs have, in their order (its `page_list`). 
 
 ### Parameters
 
@@ -1643,6 +1929,74 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## html_to_pdf
+
+> async fn html_to_pdf(&self, params: HtmlToPdfParams) -> Result<models::Job, Error<HtmlToPdfError>>
+Convert HTML to a PDF
+
+Converts a page of HTML and CSS to PDF, with the page size, margins, header and footer you send. DocSpring's Standard engine converts it, which doesn't run JavaScript: a page with a script element fails. To fill a page in with data, make it an HTML template instead.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `HtmlToPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**HtmltoPdfRequest**](HtmltoPdfRequest.md) | A page of HTML to convert to PDF, as `html` or as a file in `input` (one of them), with the page's settings. The Standard engine converts it unless you ask for Chromium: it doesn't run JavaScript, so a page with a script element fails with a message that says to send `engine` `chromium`. Images, stylesheets and fonts the page links to are downloaded, and on the Standard engine a link that can't be downloaded fails the job with a message naming it. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## images_to_pdf
+
+> async fn images_to_pdf(&self, params: ImagesToPdfParams) -> Result<models::Job, Error<ImagesToPdfError>>
+Convert images to a PDF
+
+Makes a PDF with one PNG or JPEG image on each page, in order.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `ImagesToPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**ImagesToPdfRequest**](ImagesToPdfRequest.md) | The PNG and JPEG images, one per page, in order. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
@@ -1835,6 +2189,40 @@ Name | Type | Description  | Required | Notes
 ### Return type
 
 [**models::FolderList**](FolderList.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## list_jobs
+
+> async fn list_jobs(&self, params: ListJobsParams) -> Result<models::JobList, Error<ListJobsError>>
+List jobs
+
+Returns the jobs in your account, newest first, one page at a time. Filter them by tool with `operation`.
+
+### Parameters
+
+Set them on `ListJobsParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**operation** | Option<[**JobOperationFilter**](JobOperationFilter.md)> | Only list jobs that ran this tool. |  |
+**limit** | Option<**i32**> | How many items to return (1-100, default 50). |  |[default to 50]
+**cursor** | Option<**String**> | The previous page's `next_cursor`, to get the next page. It's the ID of that page's last item, so get the next page before you delete or change the items on this one. |  |
+
+### Return type
+
+[**models::JobList**](JobList.md)
 
 ### Authorization
 
@@ -2070,6 +2458,40 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
+## markdown_to_pdf
+
+> async fn markdown_to_pdf(&self, params: MarkdownToPdfParams) -> Result<models::Job, Error<MarkdownToPdfError>>
+Convert Markdown to a PDF
+
+Converts GitHub Flavored Markdown to PDF with DocSpring's stylesheet for Markdown, and your own CSS after it.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `MarkdownToPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**MarkdownToPdfRequest**](MarkdownToPdfRequest.md) | Markdown to convert to PDF, as `markdown` or as a file in `input` (one of them), with the page's settings. GitHub Flavored Markdown: tables, task lists, strikethrough and raw HTML. DocSpring's stylesheet for Markdown styles it, and your `css` is added after it. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
 ## move_folder
 
 > async fn move_folder(&self, params: MoveFolderParams) -> Result<models::Folder, Error<MoveFolderError>>
@@ -2143,7 +2565,7 @@ Name | Type | Description  | Required | Notes
 > async fn open_support_ticket(&self, params: OpenSupportTicketParams) -> Result<models::SupportTicket, Error<OpenSupportTicketError>>
 Open a support ticket
 
-Opens a support ticket with the DocSpring team, for when you're blocked, got a wrong result or need an answer. A person on the team reads every ticket and replies on it. The reply is also emailed to the user the API token or connected app belongs to (`notifications.email`), and `watch_url` says when the ticket changes.  An AI agent asks its user before opening a ticket, showing them everything it would send, unless the user asked for the ticket (`source: user`). For something that only got in the way, send feedback instead. Every API token and connected app can open tickets, whatever its scopes. An account can open 20 tickets in 24 hours. 
+Opens a support ticket with the DocSpring team, for when you're blocked, got a wrong result or need an answer. A person on the team reads every ticket and replies on it. The reply is also emailed to the user the API token or connected app belongs to (`notifications.email`), and `watch_url` says when the ticket changes.  An AI agent asks its user before opening a ticket, showing them everything it would send, unless the user asked for the ticket (`source: user`). For something that only got in the way, send feedback instead. Every API token and connected app can open tickets, whatever its scopes. An account can open 20 tickets in 24 hours. Tokens and keys DocSpring recognises, and the values of a submission's `data` object, are removed from tickets and replies before they're stored. 
 
 ### Parameters
 
@@ -2158,6 +2580,74 @@ Name | Type | Description  | Required | Notes
 ### Return type
 
 [**models::SupportTicket**](SupportTicket.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## pdf_to_images
+
+> async fn pdf_to_images(&self, params: PdfToImagesParams) -> Result<models::Job, Error<PdfToImagesError>>
+Render PDF pages as images
+
+Renders pages as PNG or JPEG images, one file per page, up to 100 pages a job. A submission's page images are free with POST /submissions/{submission_id}/generate_files.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `PdfToImagesParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**PdftoImagesRequest**](PdftoImagesRequest.md) | The PDF, and how to render its pages. Each page becomes one image file, up to 100 pages a job. A submission's page images are free with POST /submissions/{submission_id}/generate_files. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## pdf_to_text
+
+> async fn pdf_to_text(&self, params: PdfToTextParams) -> Result<models::Job, Error<PdfToTextError>>
+Extract text from a PDF
+
+Extracts a PDF's text into a .txt file, in reading order. Scanned pages have no text (there's no OCR yet).  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `PdfToTextParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**PdftoTextRequest**](PdftoTextRequest.md) | The PDF whose text to extract into a .txt file. Scanned pages have no text (there's no OCR yet). | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
 
 ### Authorization
 
@@ -2375,6 +2865,40 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
+## rotate_pages
+
+> async fn rotate_pages(&self, params: RotatePagesParams) -> Result<models::Job, Error<RotatePagesError>>
+Rotate pages
+
+Turns pages by 90, 180 or 270 degrees, added to each page's own rotation.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `RotatePagesParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**RotatePagesRequest**](RotatePagesRequest.md) | The PDF, and the pages to rotate. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
 ## send_account_email_action_test_email
 
 > async fn send_account_email_action_test_email(&self, params: SendAccountEmailActionTestEmailParams) -> Result<models::EmailActionTestEmail, Error<SendAccountEmailActionTestEmailError>>
@@ -2448,7 +2972,7 @@ Name | Type | Description  | Required | Notes
 > async fn send_support_feedback(&self, params: SendSupportFeedbackParams) -> Result<models::SupportFeedback, Error<SendSupportFeedbackError>>
 Send feedback
 
-Tells the DocSpring team about something that got in the way while the work still got done: a confusing error, a missing feature, wrong documentation, a bug you worked around, or an idea. For AI agents as much as people: an agent sends it without asking its user, at most once per distinct problem, and tells them afterwards.  Nobody replies to feedback, and it can't be read back. When you're blocked or need an answer, open a support ticket instead. Every API token and connected app can send feedback, whatever its scopes. An account can send 50 pieces of feedback in 24 hours. 
+Tells the DocSpring team about something that got in the way while the work still got done: a confusing error, a missing feature, wrong documentation, a bug you worked around, or an idea. For AI agents as much as people: an agent sends it without asking its user, at most once per distinct problem, and tells them afterwards.  Nobody replies to feedback, and it can't be read back. When you're blocked or need an answer, open a support ticket instead. Every API token and connected app can send feedback, whatever its scopes. An account can send 50 pieces of feedback in 24 hours. Tokens and keys DocSpring recognises, and the values of a submission's `data` object, are removed before it's stored. 
 
 ### Parameters
 
@@ -2463,6 +2987,40 @@ Name | Type | Description  | Required | Notes
 ### Return type
 
 [**models::SupportFeedback**](SupportFeedback.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## split_pdf
+
+> async fn split_pdf(&self, params: SplitPdfParams) -> Result<models::Job, Error<SplitPdfError>>
+Split a PDF
+
+Splits a PDF into a file per page, a file every few pages (`pages_per_file`), or a file per range (`ranges`).  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `SplitPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**SplitPdfRequest**](SplitPdfRequest.md) | The PDF to split, and where to split it. A job makes at most 100 files. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
 
 ### Authorization
 
@@ -2923,6 +3481,40 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## watermark_pdf
+
+> async fn watermark_pdf(&self, params: WatermarkPdfParams) -> Result<models::Job, Error<WatermarkPdfError>>
+Watermark a PDF
+
+Puts text across the pages, such as CONFIDENTIAL, over or under their content.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`. 
+
+### Parameters
+
+Set them on `WatermarkPdfParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**body** | [**WatermarkPdfRequest**](WatermarkPdfRequest.md) | The PDF, and the text to put across its pages. | [required] |
+**wait** | Option<**bool**> | Wait until the job has run before responding. Default true on sync.api hosts. |  |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Job**](Job.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)

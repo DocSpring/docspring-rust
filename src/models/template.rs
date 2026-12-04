@@ -62,6 +62,9 @@ pub struct Template {
     /// When the template was last updated.
     #[serde(rename = "updated_at")]
     pub updated_at: chrono::DateTime<chrono::FixedOffset>,
+    /// A PDF template's pages in the order its generated PDFs have them, when they've been reordered or deleted, or blank pages added (the Pages tab in the template editor). Null when generated PDFs have the PDF's pages in order, and for other templates. Setting it to null puts the PDF's pages back in order and removes the blank pages. Replacing the PDF resets it. Fields stay on their pages: a deleted page's fields are kept, and left out of the template's fields, its schema and generated PDFs until the page is back. A blank page with fields can be deleted (left out of `pages`), but not removed from `blank_pages`.
+    #[serde(rename = "page_list", deserialize_with = "Option::deserialize")]
+    pub page_list: Option<models::TemplatePageList>,
     /// The published version this is, such as `1.2.0`. Null for the draft.
     #[serde(rename = "version", deserialize_with = "Option::deserialize")]
     pub version: Option<String>,
@@ -229,9 +232,15 @@ pub struct Template {
         deserialize_with = "Option::deserialize"
     )]
     pub html_engine_options: Option<models::HtmlEngineOptions>,
-    /// Whether an HTML template HTML-escapes the values it prints. When true, `{{ value }}` prints a value as text, so a `<` or `&` in it is printed as that character, and `{{ value | raw }}` prints a value as HTML. New HTML templates default to true. Templates created before October 2026, or with API v1, default to false, which prints every value as HTML. Null for other templates.
+    /// Whether an HTML template HTML-escapes the values it prints. When true, `{{ value }}` prints a value as text, so a `<` or `&` in it is printed as that character, and `{{ value | raw }}` prints a value as HTML. New HTML templates default to true. Templates created before October 2026, or with API v1 (except Markdown templates), default to false, which prints every value as HTML. Null for other templates.
     #[serde(rename = "html_escape_data", deserialize_with = "Option::deserialize")]
     pub html_escape_data: Option<bool>,
+    /// Whether an HTML template's `html` is Markdown: GitHub Flavored Markdown, which can also hold HTML. DocSpring renders its Liquid, then converts it to HTML, and values it prints are never read as Markdown. The header and footer HTML stay HTML. A Markdown template created without `scss` gets DocSpring's Markdown stylesheet. Defaults to false. Null for other templates.
+    #[serde(rename = "markdown", deserialize_with = "Option::deserialize")]
+    pub markdown: Option<bool>,
+    /// What renders an HTML template's PDFs: `standard` (DocSpring's own renderer, much faster, and its previews follow your changes in the template editor) or `chromium` (headless Chrome, for JavaScript and the CSS that `standard` doesn't support). New HTML templates use your account's default for new templates of their kind, Markdown or not (`standard` unless your account chose `chromium`). Null for other templates.
+    #[serde(rename = "html_engine", deserialize_with = "Option::deserialize")]
+    pub html_engine: Option<models::TemplateHtmlEngine>,
     /// A page design's layout: its page setup, its sections and the elements placed in them, in the Page Designer layout format (https://docspring.com/docs/page-designer/layout-format/). Its JSON Schema is at https://docspring.com/schemas/page-designer/layout.v1.json. Null for other templates. Setting it replaces the whole layout, and DocSpring adds a field for each value it reads. Left out when a page design is created, it starts with an empty page.
     #[serde(rename = "layout", deserialize_with = "Option::deserialize")]
     pub layout: Option<std::collections::HashMap<String, serde_json::Value>>,
@@ -267,6 +276,7 @@ impl Template {
         last_changed_at: Option<chrono::DateTime<chrono::FixedOffset>>,
         created_at: chrono::DateTime<chrono::FixedOffset>,
         updated_at: chrono::DateTime<chrono::FixedOffset>,
+        page_list: Option<models::TemplatePageList>,
         version: Option<String>,
         add_signature_request_submission_id_footers: bool,
         ai_field_naming_language: Option<models::AiFieldNamingLanguage>,
@@ -316,6 +326,8 @@ impl Template {
         footer_html: Option<String>,
         html_engine_options: Option<models::HtmlEngineOptions>,
         html_escape_data: Option<bool>,
+        markdown: Option<bool>,
+        html_engine: Option<models::TemplateHtmlEngine>,
         layout: Option<std::collections::HashMap<String, serde_json::Value>>,
         embed_edit_token: Option<String>,
         versions: Vec<models::TemplateVersion>,
@@ -337,6 +349,7 @@ impl Template {
             last_changed_at,
             created_at,
             updated_at,
+            page_list,
             version,
             add_signature_request_submission_id_footers,
             ai_field_naming_language,
@@ -386,6 +399,8 @@ impl Template {
             footer_html,
             html_engine_options,
             html_escape_data,
+            markdown,
+            html_engine,
             layout,
             embed_edit_token,
             versions,

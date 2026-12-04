@@ -26,6 +26,9 @@ pub struct TemplatePageProcessingStatus {
     /// Why AI naming failed or was skipped: `unavailable` (the AI service was unavailable: set up the fields again later), `error`, `credits` (the account had no free AI pages or credits left) or `skipped` (someone skipped AI setup in the template editor). Null when `ai_naming` is.
     #[serde(rename = "ai_error", deserialize_with = "Option::deserialize")]
     pub ai_error: Option<models::TemplatePageAiError>,
+    /// True when `ai_error` is `credits` only because today's pool of free AI pages, which free accounts share, ran short: the account still has free AI pages this month, and setting up the fields again after midnight UTC names them. False otherwise.
+    #[serde(rename = "ai_daily_pool")]
+    pub ai_daily_pool: bool,
     /// While AI names the page's fields, the boxes field detection found: `[x, y, width, height]` in PDF points from the page's top-left corner. Null otherwise.
     #[serde(rename = "detected_boxes", deserialize_with = "Option::deserialize")]
     pub detected_boxes: Option<Vec<Vec<f64>>>,
@@ -38,6 +41,7 @@ impl TemplatePageProcessingStatus {
         fields: models::TemplatePageFieldsStatus,
         ai_naming: Option<models::TemplatePageAiNamingStatus>,
         ai_error: Option<models::TemplatePageAiError>,
+        ai_daily_pool: bool,
         detected_boxes: Option<Vec<Vec<f64>>>,
     ) -> TemplatePageProcessingStatus {
         TemplatePageProcessingStatus {
@@ -45,6 +49,7 @@ impl TemplatePageProcessingStatus {
             fields,
             ai_naming,
             ai_error,
+            ai_daily_pool,
             detected_boxes,
         }
     }

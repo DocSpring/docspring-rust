@@ -14,6 +14,8 @@
 | SignatureRequestEmailBounced | signature_request.email_bounced |
 | CombinedPdfProcessed | combined_pdf.processed |
 | CombinedPdfFailed | combined_pdf.failed |
+| JobProcessed | job.processed |
+| JobFailed | job.failed |
 | SubmissionBatchProcessed | submission_batch.processed |
 | SubmissionBatchFailed | submission_batch.failed |
 | SubmissionCreated | submission.created |
@@ -21,6 +23,7 @@
 | SubmissionExpired | submission.expired |
 | SignatureRequestUpdated | signature_request.updated |
 | CombinedPdfExpired | combined_pdf.expired |
+| JobExpired | job.expired |
 | TemplateCreated | template.created |
 | TemplateUpdated | template.updated |
 | TemplateDeleted | template.deleted |
