@@ -232,14 +232,6 @@ pub struct CreateTemplateRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub form_sections_in_order: Option<bool>,
-    /// A Slack incoming webhook URL that is notified about the template's submissions. It's never returned; `has_slack_webhook_url` says if it's set.
-    #[serde(
-        rename = "slack_webhook_url",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub slack_webhook_url: Option<Option<String>>,
     /// The default style of the template's fields. Setting it replaces the whole object.
     #[serde(rename = "defaults", skip_serializing_if = "Option::is_none")]
     pub defaults: Option<models::TemplateDefaultsInput>,
@@ -407,7 +399,6 @@ impl CreateTemplateRequest {
             success_message: None,
             show_fill_again_button: None,
             form_sections_in_order: None,
-            slack_webhook_url: None,
             defaults: None,
             field_dependencies: None,
             signer_roles: None,

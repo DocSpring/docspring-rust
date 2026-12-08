@@ -35,7 +35,7 @@ pub enum Typeface {
     Questrial,
     TimesNewRoman,
     DancingScript,
-    LovtonyScript,
+    MrsSaintDelafield,
 
     /// A value this release doesn't know, as the API sent it
     Unknown(String),
@@ -60,7 +60,7 @@ impl Typeface {
         Self::Questrial,
         Self::TimesNewRoman,
         Self::DancingScript,
-        Self::LovtonyScript,
+        Self::MrsSaintDelafield,
     ];
 
     /// The value as the API sends it
@@ -82,7 +82,7 @@ impl Typeface {
             Self::Questrial => "Questrial",
             Self::TimesNewRoman => "Times New Roman",
             Self::DancingScript => "Dancing Script",
-            Self::LovtonyScript => "Lovtony Script",
+            Self::MrsSaintDelafield => "Mrs Saint Delafield",
             Self::Unknown(value) => value,
         }
     }
@@ -112,7 +112,7 @@ impl From<&str> for Typeface {
             "Questrial" => Self::Questrial,
             "Times New Roman" => Self::TimesNewRoman,
             "Dancing Script" => Self::DancingScript,
-            "Lovtony Script" => Self::LovtonyScript,
+            "Mrs Saint Delafield" => Self::MrsSaintDelafield,
             _ => Self::Unknown(value.to_owned()),
         }
     }

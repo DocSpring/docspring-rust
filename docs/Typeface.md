@@ -20,7 +20,7 @@
 | Questrial | Questrial |
 | TimesNewRoman | Times New Roman |
 | DancingScript | Dancing Script |
-| LovtonyScript | Lovtony Script |
+| MrsSaintDelafield | Mrs Saint Delafield |
 
 
 [[Back to Model list]](../README.md#methods) [[Back to API list]](../README.md#methods) [[Back to README]](../README.md)

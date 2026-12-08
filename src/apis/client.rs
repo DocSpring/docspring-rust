@@ -70,6 +70,14 @@ pub trait Api: Send + Sync {
         params: CreateAccountEmailActionParams,
     ) -> Result<models::EmailAction, Error<CreateAccountEmailActionError>>;
 
+    /// POST /slack_notifications
+    ///
+    /// Adds a Slack notification to your account. It posts a message to `webhook_url` for each of its `events`, for every template, or only for the templates in `template_ids` and the templates in the folders in `folder_ids` (and the folders inside them). Each template can turn it off or change its settings for that template only (`PUT /templates/{template_id}/slack_notifications/{slack_notification_id}/customization`). Create an incoming webhook URL in Slack for the channel, or choose the channel with Add to Slack in the dashboard.
+    async fn create_account_slack_notification(
+        &self,
+        params: CreateAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<CreateAccountSlackNotificationError>>;
+
     /// POST /combined_pdfs
     ///
     /// Merges PDFs into one: submissions, other combined PDFs, templates, custom files (POST /custom_files) and PDFs from URLs, in the order of `source_pdfs`. The PDF is generated in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /combined_pdfs/{combined_pdf_id} until `state` isn't `pending`.  A template source merges the template's processed PDF by default: the PDF submissions are filled in on, decrypted and with its form fields removed. Pass `processed: false` to merge the PDF as it was uploaded.
@@ -125,6 +133,14 @@ pub trait Api: Send + Sync {
         &self,
         params: CreateSignatureRequestTokenParams,
     ) -> Result<models::SignatureRequestToken, Error<CreateSignatureRequestTokenError>>;
+
+    /// POST /templates/{template_id}/slack_notifications
+    ///
+    /// Adds a Slack notification to a template's draft. From then on, it posts a message to `webhook_url` for each of its `events`: a document that's generated, a submission that fails, or a signature request that's sent, opened, signed or declined. Each event has a default message, and `messages` replaces any of them with your own. Create an incoming webhook URL in Slack for the channel. To post for many templates, create an account Slack notification instead (`POST /slack_notifications`).
+    async fn create_slack_notification(
+        &self,
+        params: CreateSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<CreateSlackNotificationError>>;
 
     /// POST /templates/{template_id}/submissions
     ///
@@ -182,6 +198,14 @@ pub trait Api: Send + Sync {
         params: DeleteAccountEmailActionParams,
     ) -> Result<models::EmailAction, Error<DeleteAccountEmailActionError>>;
 
+    /// DELETE /slack_notifications/{slack_notification_id}
+    ///
+    /// Deletes one of your account's Slack notifications, with every template's customization of it. Messages it has already queued aren't posted. Submissions keep the record of the messages it posted.
+    async fn delete_account_slack_notification(
+        &self,
+        params: DeleteAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<DeleteAccountSlackNotificationError>>;
+
     /// DELETE /custom_files/{custom_file_id}
     ///
     /// Deletes a custom file and returns it. Use a live API token: test tokens can't delete custom files.
@@ -229,6 +253,22 @@ pub trait Api: Send + Sync {
         &self,
         params: DeleteJobParams,
     ) -> Result<models::Job, Error<DeleteJobError>>;
+
+    /// DELETE /templates/{template_id}/slack_notifications/{slack_notification_id}
+    ///
+    /// Deletes a Slack notification. Messages it has already queued aren't posted. Submissions keep the record of the messages it posted.
+    async fn delete_slack_notification(
+        &self,
+        params: DeleteSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<DeleteSlackNotificationError>>;
+
+    /// DELETE /templates/{template_id}/slack_notifications/{slack_notification_id}/customization
+    ///
+    /// Removes the template's changes to one of your account's Slack notifications: it posts for this template as it is, and again if the template had turned it off.
+    async fn delete_slack_notification_customization(
+        &self,
+        params: DeleteSlackNotificationCustomizationParams,
+    ) -> Result<models::SlackNotification, Error<DeleteSlackNotificationCustomizationError>>;
 
     /// DELETE /templates/{template_id}
     ///
@@ -310,6 +350,14 @@ pub trait Api: Send + Sync {
         params: GetAccountEmailActionParams,
     ) -> Result<models::EmailAction, Error<GetAccountEmailActionError>>;
 
+    /// GET /slack_notifications/{slack_notification_id}
+    ///
+    /// Returns one of your account's Slack notifications, with its settings and whether its messages are failing. Its webhook URL is never returned.
+    async fn get_account_slack_notification(
+        &self,
+        params: GetAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<GetAccountSlackNotificationError>>;
+
     /// GET /combined_pdfs/{combined_pdf_id}
     ///
     /// Returns a combined PDF, with a temporary link to download it once it has been generated.
@@ -367,6 +415,14 @@ pub trait Api: Send + Sync {
         &self,
         params: GetSignatureRequestParams,
     ) -> Result<models::SignatureRequest, Error<GetSignatureRequestError>>;
+
+    /// GET /templates/{template_id}/slack_notifications/{slack_notification_id}
+    ///
+    /// Returns one of a template's Slack notifications, with its settings and whether its messages are failing. Its webhook URL is never returned.
+    async fn get_slack_notification(
+        &self,
+        params: GetSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<GetSlackNotificationError>>;
 
     /// GET /submissions/{submission_id}
     ///
@@ -480,6 +536,14 @@ pub trait Api: Send + Sync {
         params: ListAccountEmailActionsParams,
     ) -> Result<models::EmailActionList, Error<ListAccountEmailActionsError>>;
 
+    /// GET /slack_notifications
+    ///
+    /// Returns your account's Slack notifications, newest first, one page at a time. Each one posts a message to a Slack channel for the events it lists, for every template or for the templates and folders it lists. A template's own Slack notifications are listed with the template (`GET /templates/{template_id}/slack_notifications`). A Slack notification's webhook URL is never returned.
+    async fn list_account_slack_notifications(
+        &self,
+        params: ListAccountSlackNotificationsParams,
+    ) -> Result<models::SlackNotificationList, Error<ListAccountSlackNotificationsError>>;
+
     /// GET /combined_pdfs
     ///
     /// Returns the combined PDFs in your account, newest first, one page at a time.
@@ -527,6 +591,14 @@ pub trait Api: Send + Sync {
         &self,
         params: ListJobsParams,
     ) -> Result<models::JobList, Error<ListJobsError>>;
+
+    /// GET /templates/{template_id}/slack_notifications
+    ///
+    /// Returns the Slack notifications of a template's draft, and your account's Slack notifications that post for it, newest first, one page at a time. Each one posts a message to a Slack channel for the events it lists. An account Slack notification (`template_id` null) shows the settings it posts with for this template, with the template's changes in `customization`. A Slack notification's webhook URL is never returned.
+    async fn list_slack_notifications(
+        &self,
+        params: ListSlackNotificationsParams,
+    ) -> Result<models::SlackNotificationList, Error<ListSlackNotificationsError>>;
 
     /// GET /submissions
     ///
@@ -688,6 +760,17 @@ pub trait Api: Send + Sync {
         params: SendAccountEmailActionTestEmailParams,
     ) -> Result<models::EmailActionTestEmail, Error<SendAccountEmailActionTestEmailError>>;
 
+    /// POST /slack_notifications/{slack_notification_id}/test_message
+    ///
+    /// Posts a test message to the account Slack notification's channel now, so you can check that it arrives. The message says it's a test, names the API token's user and lists the events the Slack notification posts. It isn't recorded on any submission, and a test that fails doesn't count against the Slack notification.  An app connected with OAuth can only send a test message for a Slack notification it created. You can send 20 test messages an hour.
+    async fn send_account_slack_notification_test_message(
+        &self,
+        params: SendAccountSlackNotificationTestMessageParams,
+    ) -> Result<
+        models::SlackNotificationTestMessage,
+        Error<SendAccountSlackNotificationTestMessageError>,
+    >;
+
     /// POST /templates/{template_id}/email_actions/{email_action_id}/test_email
     ///
     /// Sends the email action's email to the API token's user only, with each field and metadata value shown as its name in brackets, so you can check how it looks. When the email action attaches its files and the template is a PDF template, the test attaches the template's blank PDF. It isn't recorded on any submission. Without a paid plan, the user needs a confirmed email address.
@@ -695,6 +778,14 @@ pub trait Api: Send + Sync {
         &self,
         params: SendEmailActionTestEmailParams,
     ) -> Result<models::EmailActionTestEmail, Error<SendEmailActionTestEmailError>>;
+
+    /// POST /templates/{template_id}/slack_notifications/{slack_notification_id}/test_message
+    ///
+    /// Posts a test message to the Slack notification's channel now, so you can check that it arrives. The message says it's a test, names the API token's user and lists the events the Slack notification posts for this template. It isn't recorded on any submission, and a test that fails doesn't count against the Slack notification.  An app connected with OAuth can only send a test message for a Slack notification it created. You can send 20 test messages an hour.
+    async fn send_slack_notification_test_message(
+        &self,
+        params: SendSlackNotificationTestMessageParams,
+    ) -> Result<models::SlackNotificationTestMessage, Error<SendSlackNotificationTestMessageError>>;
 
     /// POST /support/feedback
     ///
@@ -724,6 +815,14 @@ pub trait Api: Send + Sync {
         params: UpdateAccountEmailActionParams,
     ) -> Result<models::EmailAction, Error<UpdateAccountEmailActionError>>;
 
+    /// PUT /slack_notifications/{slack_notification_id}
+    ///
+    /// Changes one of your account's Slack notifications. Properties left out keep their values. Its templates' customizations keep their own changes, and follow the rest. Set `enabled` to false to stop its messages for every template, or to true to turn it back on after DocSpring turned it off. Send a new `webhook_url` to post to another channel.
+    async fn update_account_slack_notification(
+        &self,
+        params: UpdateAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<UpdateAccountSlackNotificationError>>;
+
     /// PUT /templates/{template_id}/email_actions/{email_action_id}
     ///
     /// Changes an email action's settings. Properties left out keep their values. Set `enabled` to false to stop its emails, or to true to turn it back on after DocSpring turned it off.
@@ -747,6 +846,22 @@ pub trait Api: Send + Sync {
         &self,
         params: UpdateSignatureRequestParams,
     ) -> Result<models::SignatureRequest, Error<UpdateSignatureRequestError>>;
+
+    /// PUT /templates/{template_id}/slack_notifications/{slack_notification_id}
+    ///
+    /// Changes a Slack notification's settings. Properties left out keep their values. Set `enabled` to false to stop its messages, or to true to turn it back on after DocSpring turned it off. Send a new `webhook_url` to post to another channel.
+    async fn update_slack_notification(
+        &self,
+        params: UpdateSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<UpdateSlackNotificationError>>;
+
+    /// PUT /templates/{template_id}/slack_notifications/{slack_notification_id}/customization
+    ///
+    /// Changes one of your account's Slack notifications for this template only, replacing any changes the template had. Each setting you send is changed for this template, and the ones you leave out follow the account Slack notification, including later changes to it. A template's `messages` replace the account's event by event. Set `enabled` to false to stop it posting for this template. It posts to the same channel: for another channel, create a Slack notification on the template.
+    async fn update_slack_notification_customization(
+        &self,
+        params: UpdateSlackNotificationCustomizationParams,
+    ) -> Result<models::SlackNotification, Error<UpdateSlackNotificationCustomizationError>>;
 
     /// PUT /templates/{template_id}
     ///
@@ -910,6 +1025,17 @@ pub struct CreateAccountEmailActionParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::create_account_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct CreateAccountSlackNotificationParams {
+    /// The account Slack notification to create. Properties left out get their defaults, and it posts for every template unless it lists `template_ids` or `folder_ids`.
+    pub body: models::CreateAccountSlackNotificationRequest,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::create_combined_pdf`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -991,6 +1117,19 @@ pub struct CreateSignatureRequestTokenParams {
     pub signature_request_id: String,
     /// The kind of link to make. Send no body for an `api` token.
     pub body: Option<models::CreateSignatureRequestTokenRequest>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::create_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct CreateSlackNotificationParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The Slack notification to create. Properties left out get their defaults.
+    pub body: models::CreateSlackNotificationRequest,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1088,6 +1227,17 @@ pub struct DeleteAccountEmailActionParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::delete_account_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct DeleteAccountSlackNotificationParams {
+    /// The account Slack notification's ID.
+    pub slack_notification_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::delete_custom_file`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1154,6 +1304,32 @@ pub struct DeleteFolderParams {
 pub struct DeleteJobParams {
     /// The job's ID.
     pub job_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::delete_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct DeleteSlackNotificationParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The Slack notification's ID.
+    pub slack_notification_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::delete_slack_notification_customization`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct DeleteSlackNotificationCustomizationParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The ID of one of your account's Slack notifications that posts for the template.
+    pub slack_notification_id: String,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1278,6 +1454,15 @@ pub struct GetAccountEmailActionParams {
     pub email_action_id: String,
 }
 
+/// struct for passing parameters to the method [`Api::get_account_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct GetAccountSlackNotificationParams {
+    /// The account Slack notification's ID.
+    pub slack_notification_id: String,
+}
+
 /// struct for passing parameters to the method [`Api::get_combined_pdf`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1341,6 +1526,17 @@ pub struct GetJobParams {
 pub struct GetSignatureRequestParams {
     /// The signature request's ID.
     pub signature_request_id: String,
+}
+
+/// struct for passing parameters to the method [`Api::get_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct GetSlackNotificationParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The Slack notification's ID.
+    pub slack_notification_id: String,
 }
 
 /// struct for passing parameters to the method [`Api::get_submission`]
@@ -1499,6 +1695,17 @@ pub struct ListAccountEmailActionsParams {
     pub cursor: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::list_account_slack_notifications`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct ListAccountSlackNotificationsParams {
+    /// How many items to return (1-100, default 50).
+    pub limit: Option<i32>,
+    /// The previous page's `next_cursor`, to get the next page. It's the ID of that page's last item, so get the next page before you delete or change the items on this one.
+    pub cursor: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::list_combined_pdfs`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1565,6 +1772,19 @@ pub struct ListFoldersParams {
 pub struct ListJobsParams {
     /// Only list jobs that ran this tool.
     pub operation: Option<models::JobOperationFilter>,
+    /// How many items to return (1-100, default 50).
+    pub limit: Option<i32>,
+    /// The previous page's `next_cursor`, to get the next page. It's the ID of that page's last item, so get the next page before you delete or change the items on this one.
+    pub cursor: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::list_slack_notifications`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct ListSlackNotificationsParams {
+    /// The template's ID.
+    pub template_id: String,
     /// How many items to return (1-100, default 50).
     pub limit: Option<i32>,
     /// The previous page's `next_cursor`, to get the next page. It's the ID of that page's last item, so get the next page before you delete or change the items on this one.
@@ -1865,6 +2085,17 @@ pub struct SendAccountEmailActionTestEmailParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::send_account_slack_notification_test_message`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct SendAccountSlackNotificationTestMessageParams {
+    /// The account Slack notification's ID.
+    pub slack_notification_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::send_email_action_test_email`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -1874,6 +2105,19 @@ pub struct SendEmailActionTestEmailParams {
     pub template_id: String,
     /// The email action's ID.
     pub email_action_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::send_slack_notification_test_message`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct SendSlackNotificationTestMessageParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The Slack notification's ID.
+    pub slack_notification_id: String,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1911,6 +2155,19 @@ pub struct UpdateAccountEmailActionParams {
     pub email_action_id: String,
     /// The settings to change. Properties left out keep their values.
     pub body: models::UpdateAccountEmailActionRequest,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::update_account_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct UpdateAccountSlackNotificationParams {
+    /// The account Slack notification's ID.
+    pub slack_notification_id: String,
+    /// The settings to change. Properties left out keep their values.
+    pub body: models::UpdateAccountSlackNotificationRequest,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -1954,6 +2211,36 @@ pub struct UpdateSignatureRequestParams {
     pub signature_request_id: String,
     /// The settings to change. Properties left out keep their values.
     pub body: models::UpdateSignatureRequestRequest,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::update_slack_notification`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct UpdateSlackNotificationParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The Slack notification's ID.
+    pub slack_notification_id: String,
+    /// The settings to change. Properties left out keep their values.
+    pub body: models::UpdateSlackNotificationRequest,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::update_slack_notification_customization`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct UpdateSlackNotificationCustomizationParams {
+    /// The template's ID.
+    pub template_id: String,
+    /// The ID of one of your account's Slack notifications that posts for the template.
+    pub slack_notification_id: String,
+    /// The template's changes to the account Slack notification, replacing any it had. Each setting you send is changed for this template, and the ones you leave out follow the account Slack notification. `enabled: false` stops it posting for this template; left out, it posts.
+    pub body: models::UpdateSlackNotificationCustomizationRequest,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -2693,6 +2980,98 @@ impl Api for Client {
         }
     }
 
+    /// Adds a Slack notification to your account. It posts a message to `webhook_url` for each of its `events`, for every template, or only for the templates in `template_ids` and the templates in the folders in `folder_ids` (and the folders inside them). Each template can turn it off or change its settings for that template only (`PUT /templates/{template_id}/slack_notifications/{slack_notification_id}/customization`). Create an incoming webhook URL in Slack for the channel, or choose the channel with Add to Slack in the dashboard.
+    async fn create_account_slack_notification(
+        &self,
+        params: CreateAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<CreateAccountSlackNotificationError>> {
+        let CreateAccountSlackNotificationParams {
+            body,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str =
+            format!("{}/slack_notifications", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "createAccountSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<CreateAccountSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    422 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateAccountSlackNotificationError::Status422),
+                    403 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateAccountSlackNotificationError::Status403),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateAccountSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateAccountSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateAccountSlackNotificationError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Merges PDFs into one: submissions, other combined PDFs, templates, custom files (POST /custom_files) and PDFs from URLs, in the order of `source_pdfs`. The PDF is generated in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /combined_pdfs/{combined_pdf_id} until `state` isn't `pending`.  A template source merges the template's processed PDF by default: the PDF submissions are filled in on, decrypted and with its form fields removed. Pass `processed: false` to merge the PDF as it was uploaded.
     async fn create_combined_pdf(
         &self,
@@ -3355,6 +3734,105 @@ impl Api for Client {
                     _ => serde_json::from_str(&local_var_content)
                         .ok()
                         .map(CreateSignatureRequestTokenError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Adds a Slack notification to a template's draft. From then on, it posts a message to `webhook_url` for each of its `events`: a document that's generated, a submission that fails, or a signature request that's sent, opened, signed or declined. Each event has a default message, and `messages` replaces any of them with your own. Create an incoming webhook URL in Slack for the channel. To post for many templates, create an account Slack notification instead (`POST /slack_notifications`).
+    async fn create_slack_notification(
+        &self,
+        params: CreateSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<CreateSlackNotificationError>> {
+        let CreateSlackNotificationParams {
+            template_id,
+            body,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "createSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<CreateSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    422 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateSlackNotificationError::Status422),
+                    403 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateSlackNotificationError::Status403),
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateSlackNotificationError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(CreateSlackNotificationError::UnknownValue),
                 };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -4064,6 +4542,94 @@ impl Api for Client {
         }
     }
 
+    /// Deletes one of your account's Slack notifications, with every template's customization of it. Messages it has already queued aren't posted. Submissions keep the record of the messages it posted.
+    async fn delete_account_slack_notification(
+        &self,
+        params: DeleteAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<DeleteAccountSlackNotificationError>> {
+        let DeleteAccountSlackNotificationParams {
+            slack_notification_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/slack_notifications/{slack_notification_id}",
+            local_var_configuration.base_path,
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "deleteAccountSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<DeleteAccountSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteAccountSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteAccountSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteAccountSlackNotificationError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Deletes a custom file and returns it. Use a live API token: test tokens can't delete custom files.
     async fn delete_custom_file(
         &self,
@@ -4605,6 +5171,192 @@ impl Api for Client {
                     .ok()
                     .map(DeleteJobError::UnknownValue),
             };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Deletes a Slack notification. Messages it has already queued aren't posted. Submissions keep the record of the messages it posted.
+    async fn delete_slack_notification(
+        &self,
+        params: DeleteSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<DeleteSlackNotificationError>> {
+        let DeleteSlackNotificationParams {
+            template_id,
+            slack_notification_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications/{slack_notification_id}",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id),
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "deleteSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<DeleteSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Removes the template's changes to one of your account's Slack notifications: it posts for this template as it is, and again if the template had turned it off.
+    async fn delete_slack_notification_customization(
+        &self,
+        params: DeleteSlackNotificationCustomizationParams,
+    ) -> Result<models::SlackNotification, Error<DeleteSlackNotificationCustomizationError>> {
+        let DeleteSlackNotificationCustomizationParams {
+            template_id,
+            slack_notification_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications/{slack_notification_id}/customization",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id),
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "deleteSlackNotificationCustomization",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<DeleteSlackNotificationCustomizationError> =
+                match local_var_status.as_u16() {
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationCustomizationError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationCustomizationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationCustomizationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(DeleteSlackNotificationCustomizationError::UnknownValue),
+                };
             let local_var_error = ResponseContent {
                 status: local_var_status,
                 headers: local_var_headers,
@@ -5580,6 +6332,92 @@ impl Api for Client {
         }
     }
 
+    /// Returns one of your account's Slack notifications, with its settings and whether its messages are failing. Its webhook URL is never returned.
+    async fn get_account_slack_notification(
+        &self,
+        params: GetAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<GetAccountSlackNotificationError>> {
+        let GetAccountSlackNotificationParams {
+            slack_notification_id,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/slack_notifications/{slack_notification_id}",
+            local_var_configuration.base_path,
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "getAccountSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<GetAccountSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    404 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetAccountSlackNotificationError::Status404),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetAccountSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetAccountSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetAccountSlackNotificationError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Returns a combined PDF, with a temporary link to download it once it has been generated.
     async fn get_combined_pdf(
         &self,
@@ -6226,6 +7064,94 @@ impl Api for Client {
                     .ok()
                     .map(GetSignatureRequestError::UnknownValue),
             };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Returns one of a template's Slack notifications, with its settings and whether its messages are failing. Its webhook URL is never returned.
+    async fn get_slack_notification(
+        &self,
+        params: GetSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<GetSlackNotificationError>> {
+        let GetSlackNotificationParams {
+            template_id,
+            slack_notification_id,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications/{slack_notification_id}",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id),
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "getSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<GetSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    404 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetSlackNotificationError::Status404),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(GetSlackNotificationError::UnknownValue),
+                };
             let local_var_error = ResponseContent {
                 status: local_var_status,
                 headers: local_var_headers,
@@ -7507,6 +8433,92 @@ impl Api for Client {
         }
     }
 
+    /// Returns your account's Slack notifications, newest first, one page at a time. Each one posts a message to a Slack channel for the events it lists, for every template or for the templates and folders it lists. A template's own Slack notifications are listed with the template (`GET /templates/{template_id}/slack_notifications`). A Slack notification's webhook URL is never returned.
+    async fn list_account_slack_notifications(
+        &self,
+        params: ListAccountSlackNotificationsParams,
+    ) -> Result<models::SlackNotificationList, Error<ListAccountSlackNotificationsError>> {
+        let ListAccountSlackNotificationsParams { limit, cursor } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str =
+            format!("{}/slack_notifications", local_var_configuration.base_path);
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = limit {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("limit", &param_value.to_string())]);
+        }
+        if let Some(ref param_value) = cursor {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("cursor", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "listAccountSlackNotifications",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotificationList`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotificationList`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<ListAccountSlackNotificationsError> =
+                match local_var_status.as_u16() {
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListAccountSlackNotificationsError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListAccountSlackNotificationsError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListAccountSlackNotificationsError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Returns the combined PDFs in your account, newest first, one page at a time.
     async fn list_combined_pdfs(
         &self,
@@ -8037,6 +9049,102 @@ impl Api for Client {
                     .ok()
                     .map(ListJobsError::UnknownValue),
             };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Returns the Slack notifications of a template's draft, and your account's Slack notifications that post for it, newest first, one page at a time. Each one posts a message to a Slack channel for the events it lists. An account Slack notification (`template_id` null) shows the settings it posts with for this template, with the template's changes in `customization`. A Slack notification's webhook URL is never returned.
+    async fn list_slack_notifications(
+        &self,
+        params: ListSlackNotificationsParams,
+    ) -> Result<models::SlackNotificationList, Error<ListSlackNotificationsError>> {
+        let ListSlackNotificationsParams {
+            template_id,
+            limit,
+            cursor,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
+
+        if let Some(ref param_value) = limit {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("limit", &param_value.to_string())]);
+        }
+        if let Some(ref param_value) = cursor {
+            local_var_req_builder =
+                local_var_req_builder.query(&[("cursor", &param_value.to_string())]);
+        }
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "listSlackNotifications",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotificationList`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotificationList`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<ListSlackNotificationsError> =
+                match local_var_status.as_u16() {
+                    404 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListSlackNotificationsError::Status404),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListSlackNotificationsError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListSlackNotificationsError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(ListSlackNotificationsError::UnknownValue),
+                };
             let local_var_error = ResponseContent {
                 status: local_var_status,
                 headers: local_var_headers,
@@ -10071,6 +11179,100 @@ impl Api for Client {
         }
     }
 
+    /// Posts a test message to the account Slack notification's channel now, so you can check that it arrives. The message says it's a test, names the API token's user and lists the events the Slack notification posts. It isn't recorded on any submission, and a test that fails doesn't count against the Slack notification.  An app connected with OAuth can only send a test message for a Slack notification it created. You can send 20 test messages an hour.
+    async fn send_account_slack_notification_test_message(
+        &self,
+        params: SendAccountSlackNotificationTestMessageParams,
+    ) -> Result<
+        models::SlackNotificationTestMessage,
+        Error<SendAccountSlackNotificationTestMessageError>,
+    > {
+        let SendAccountSlackNotificationTestMessageParams {
+            slack_notification_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/slack_notifications/{slack_notification_id}/test_message",
+            local_var_configuration.base_path,
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "sendAccountSlackNotificationTestMessage",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotificationTestMessage`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotificationTestMessage`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<SendAccountSlackNotificationTestMessageError> =
+                match local_var_status.as_u16() {
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendAccountSlackNotificationTestMessageError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendAccountSlackNotificationTestMessageError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendAccountSlackNotificationTestMessageError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendAccountSlackNotificationTestMessageError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Sends the email action's email to the API token's user only, with each field and metadata value shown as its name in brackets, so you can check how it looks. When the email action attaches its files and the template is a PDF template, the test attaches the template's blank PDF. It isn't recorded on any submission. Without a paid plan, the user needs a confirmed email address.
     async fn send_email_action_test_email(
         &self,
@@ -10156,6 +11358,100 @@ impl Api for Client {
                     _ => serde_json::from_str(&local_var_content)
                         .ok()
                         .map(SendEmailActionTestEmailError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Posts a test message to the Slack notification's channel now, so you can check that it arrives. The message says it's a test, names the API token's user and lists the events the Slack notification posts for this template. It isn't recorded on any submission, and a test that fails doesn't count against the Slack notification.  An app connected with OAuth can only send a test message for a Slack notification it created. You can send 20 test messages an hour.
+    async fn send_slack_notification_test_message(
+        &self,
+        params: SendSlackNotificationTestMessageParams,
+    ) -> Result<models::SlackNotificationTestMessage, Error<SendSlackNotificationTestMessageError>>
+    {
+        let SendSlackNotificationTestMessageParams {
+            template_id,
+            slack_notification_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications/{slack_notification_id}/test_message",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id),
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "sendSlackNotificationTestMessage",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotificationTestMessage`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotificationTestMessage`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<SendSlackNotificationTestMessageError> =
+                match local_var_status.as_u16() {
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSlackNotificationTestMessageError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSlackNotificationTestMessageError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSlackNotificationTestMessageError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSlackNotificationTestMessageError::UnknownValue),
                 };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -10520,6 +11816,99 @@ impl Api for Client {
         }
     }
 
+    /// Changes one of your account's Slack notifications. Properties left out keep their values. Its templates' customizations keep their own changes, and follow the rest. Set `enabled` to false to stop its messages for every template, or to true to turn it back on after DocSpring turned it off. Send a new `webhook_url` to post to another channel.
+    async fn update_account_slack_notification(
+        &self,
+        params: UpdateAccountSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<UpdateAccountSlackNotificationError>> {
+        let UpdateAccountSlackNotificationParams {
+            slack_notification_id,
+            body,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/slack_notifications/{slack_notification_id}",
+            local_var_configuration.base_path,
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::PUT, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "updateAccountSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<UpdateAccountSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    422 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateAccountSlackNotificationError::Status422),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateAccountSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateAccountSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateAccountSlackNotificationError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Changes an email action's settings. Properties left out keep their values. Set `enabled` to false to stop its emails, or to true to turn it back on after DocSpring turned it off.
     async fn update_email_action(
         &self,
@@ -10803,6 +12192,202 @@ impl Api for Client {
                     _ => serde_json::from_str(&local_var_content)
                         .ok()
                         .map(UpdateSignatureRequestError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Changes a Slack notification's settings. Properties left out keep their values. Set `enabled` to false to stop its messages, or to true to turn it back on after DocSpring turned it off. Send a new `webhook_url` to post to another channel.
+    async fn update_slack_notification(
+        &self,
+        params: UpdateSlackNotificationParams,
+    ) -> Result<models::SlackNotification, Error<UpdateSlackNotificationError>> {
+        let UpdateSlackNotificationParams {
+            template_id,
+            slack_notification_id,
+            body,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications/{slack_notification_id}",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id),
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::PUT, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "updateSlackNotification",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<UpdateSlackNotificationError> =
+                match local_var_status.as_u16() {
+                    422 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationError::Status422),
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Changes one of your account's Slack notifications for this template only, replacing any changes the template had. Each setting you send is changed for this template, and the ones you leave out follow the account Slack notification, including later changes to it. A template's `messages` replace the account's event by event. Set `enabled` to false to stop it posting for this template. It posts to the same channel: for another channel, create a Slack notification on the template.
+    async fn update_slack_notification_customization(
+        &self,
+        params: UpdateSlackNotificationCustomizationParams,
+    ) -> Result<models::SlackNotification, Error<UpdateSlackNotificationCustomizationError>> {
+        let UpdateSlackNotificationCustomizationParams {
+            template_id,
+            slack_notification_id,
+            body,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/templates/{template_id}/slack_notifications/{slack_notification_id}/customization",
+            local_var_configuration.base_path,
+            template_id = crate::apis::urlencode(template_id),
+            slack_notification_id = crate::apis::urlencode(slack_notification_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::PUT, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "updateSlackNotificationCustomization",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SlackNotification`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SlackNotification`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<UpdateSlackNotificationCustomizationError> =
+                match local_var_status.as_u16() {
+                    422 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationCustomizationError::Status422),
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationCustomizationError::Status409),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationCustomizationError::Status401),
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationCustomizationError::Status429),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(UpdateSlackNotificationCustomizationError::UnknownValue),
                 };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -11911,6 +13496,17 @@ pub enum CreateAccountEmailActionError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::create_account_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CreateAccountSlackNotificationError {
+    Status422(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::create_combined_pdf`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -11989,6 +13585,18 @@ pub enum CreateSignatureRequestTokenError {
     Status409(models::ErrorResponse),
     Status422(models::ErrorResponse),
     Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::create_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CreateSlackNotificationError {
+    Status422(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status409(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     UnknownValue(serde_json::Value),
@@ -12078,6 +13686,15 @@ pub enum DeleteAccountEmailActionError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::delete_account_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DeleteAccountSlackNotificationError {
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::delete_custom_file`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -12135,6 +13752,26 @@ pub enum DeleteFolderError {
 pub enum DeleteJobError {
     Status403(models::ErrorResponse),
     Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::delete_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DeleteSlackNotificationError {
+    Status409(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::delete_slack_notification_customization`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DeleteSlackNotificationCustomizationError {
+    Status409(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     UnknownValue(serde_json::Value),
@@ -12257,6 +13894,16 @@ pub enum GetAccountEmailActionError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::get_account_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GetAccountSlackNotificationError {
+    Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::get_combined_pdf`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -12330,6 +13977,16 @@ pub enum GetPresignUrlError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GetSignatureRequestError {
+    Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::get_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GetSlackNotificationError {
     Status404(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
@@ -12483,6 +14140,15 @@ pub enum ListAccountEmailActionsError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::list_account_slack_notifications`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ListAccountSlackNotificationsError {
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::list_combined_pdfs`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -12536,6 +14202,16 @@ pub enum ListFoldersError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ListJobsError {
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::list_slack_notifications`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ListSlackNotificationsError {
+    Status404(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     UnknownValue(serde_json::Value),
@@ -12764,12 +14440,32 @@ pub enum SendAccountEmailActionTestEmailError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::send_account_slack_notification_test_message`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SendAccountSlackNotificationTestMessageError {
+    Status409(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::send_email_action_test_email`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SendEmailActionTestEmailError {
     Status409(models::ErrorResponse),
     Status403(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::send_slack_notification_test_message`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SendSlackNotificationTestMessageError {
+    Status409(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     UnknownValue(serde_json::Value),
@@ -12817,6 +14513,16 @@ pub enum UpdateAccountEmailActionError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::update_account_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum UpdateAccountSlackNotificationError {
+    Status422(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::update_email_action`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -12846,6 +14552,28 @@ pub enum UpdateSignatureRequestError {
     Status409(models::ErrorResponse),
     Status422(models::ErrorResponse),
     Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::update_slack_notification`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum UpdateSlackNotificationError {
+    Status422(models::ErrorResponse),
+    Status409(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::update_slack_notification_customization`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum UpdateSlackNotificationCustomizationError {
+    Status422(models::ErrorResponse),
+    Status409(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
     UnknownValue(serde_json::Value),

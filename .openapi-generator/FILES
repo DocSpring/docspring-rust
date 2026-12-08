@@ -24,6 +24,7 @@ docs/CombinedPdfState.md
 docs/CompressPdfRequest.md
 docs/CopyTemplateRequest.md
 docs/CreateAccountEmailActionRequest.md
+docs/CreateAccountSlackNotificationRequest.md
 docs/CreateCombinedPdfRequest.md
 docs/CreateCustomFileFromUploadRequest.md
 docs/CreateEmailActionRequest.md
@@ -31,6 +32,7 @@ docs/CreateEmailDomainRequest.md
 docs/CreateFolderRequest.md
 docs/CreateSignatureRequestEventRequest.md
 docs/CreateSignatureRequestTokenRequest.md
+docs/CreateSlackNotificationRequest.md
 docs/CreateSubmissionBatchRequest.md
 docs/CreateSubmissionRequest.md
 docs/CreateTemplatePreviewRequest.md
@@ -158,6 +160,13 @@ docs/SignatureRequestState.md
 docs/SignatureRequestToken.md
 docs/SignatureRequestTokenType.md
 docs/SigningOrder.md
+docs/SlackNotification.md
+docs/SlackNotificationCustomization.md
+docs/SlackNotificationEvent.md
+docs/SlackNotificationList.md
+docs/SlackNotificationSetting.md
+docs/SlackNotificationSubmissionType.md
+docs/SlackNotificationTestMessage.md
 docs/SplitPdfRequest.md
 docs/StringConditionType.md
 docs/Submission.md
@@ -249,9 +258,12 @@ docs/TextOverflow.md
 docs/TextVerticalAlignment.md
 docs/Typeface.md
 docs/UpdateAccountEmailActionRequest.md
+docs/UpdateAccountSlackNotificationRequest.md
 docs/UpdateEmailActionCustomizationRequest.md
 docs/UpdateEmailActionRequest.md
 docs/UpdateSignatureRequestRequest.md
+docs/UpdateSlackNotificationCustomizationRequest.md
+docs/UpdateSlackNotificationRequest.md
 docs/UpdateTemplateDocumentRequest.md
 docs/UpdateTemplateFieldsRequest.md
 docs/UpdateTemplateRequest.md
@@ -294,6 +306,7 @@ src/models/combined_pdf_state.rs
 src/models/compress_pdf_request.rs
 src/models/copy_template_request.rs
 src/models/create_account_email_action_request.rs
+src/models/create_account_slack_notification_request.rs
 src/models/create_combined_pdf_request.rs
 src/models/create_custom_file_from_upload_request.rs
 src/models/create_email_action_request.rs
@@ -301,6 +314,7 @@ src/models/create_email_domain_request.rs
 src/models/create_folder_request.rs
 src/models/create_signature_request_event_request.rs
 src/models/create_signature_request_token_request.rs
+src/models/create_slack_notification_request.rs
 src/models/create_submission_batch_request.rs
 src/models/create_submission_request.rs
 src/models/create_template_preview_request.rs
@@ -429,6 +443,13 @@ src/models/signature_request_state.rs
 src/models/signature_request_token.rs
 src/models/signature_request_token_type.rs
 src/models/signing_order.rs
+src/models/slack_notification.rs
+src/models/slack_notification_customization.rs
+src/models/slack_notification_event.rs
+src/models/slack_notification_list.rs
+src/models/slack_notification_setting.rs
+src/models/slack_notification_submission_type.rs
+src/models/slack_notification_test_message.rs
 src/models/split_pdf_request.rs
 src/models/string_condition_type.rs
 src/models/submission.rs
@@ -520,9 +541,12 @@ src/models/text_overflow.rs
 src/models/text_vertical_alignment.rs
 src/models/typeface.rs
 src/models/update_account_email_action_request.rs
+src/models/update_account_slack_notification_request.rs
 src/models/update_email_action_customization_request.rs
 src/models/update_email_action_request.rs
 src/models/update_signature_request_request.rs
+src/models/update_slack_notification_customization_request.rs
+src/models/update_slack_notification_request.rs
 src/models/update_template_document_request.rs
 src/models/update_template_fields_request.rs
 src/models/update_template_request.rs

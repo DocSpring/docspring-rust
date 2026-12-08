@@ -182,9 +182,6 @@ pub struct Template {
     /// Whether a web form with sections makes people fill them out in order. When true, a later section stays locked until they reach it with Next. When false, they can open any section from the list, and Next and Submit still check their answers.
     #[serde(rename = "form_sections_in_order")]
     pub form_sections_in_order: bool,
-    /// Whether `slack_webhook_url` is set.
-    #[serde(rename = "has_slack_webhook_url")]
-    pub has_slack_webhook_url: bool,
     /// Who last changed the draft: a user in your account, an API token, or someone using the embedded template editor. Null if no change has been recorded.
     #[serde(rename = "last_changed_by", deserialize_with = "Option::deserialize")]
     pub last_changed_by: Option<models::TemplateActor>,
@@ -310,7 +307,6 @@ impl Template {
         success_message: Option<String>,
         show_fill_again_button: bool,
         form_sections_in_order: bool,
-        has_slack_webhook_url: bool,
         last_changed_by: Option<models::TemplateActor>,
         defaults: models::TemplateDefaults,
         field_dependencies: Vec<models::TemplateFieldDependency>,
@@ -383,7 +379,6 @@ impl Template {
             success_message,
             show_fill_again_button,
             form_sections_in_order,
-            has_slack_webhook_url,
             last_changed_by,
             defaults,
             field_dependencies,
