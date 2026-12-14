@@ -101,6 +101,9 @@ pub struct SignatureRequest {
         deserialize_with = "Option::deserialize"
     )]
     pub auth_phone_number_hash: Option<String>,
+    /// Whether the signing page asks the person for an access code before it shows them anything. You set the code with `access_code` and give it to them yourself: DocSpring never sends it or shows it again.
+    #[serde(rename = "access_code_required")]
+    pub access_code_required: bool,
     /// The IP address they completed the signature request from. Null in the events of a webhook that leaves out submission data.
     #[serde(rename = "ip_address", deserialize_with = "Option::deserialize")]
     pub ip_address: Option<String>,
@@ -146,6 +149,7 @@ impl SignatureRequest {
         auth_user_id_hash: Option<String>,
         auth_username_hash: Option<String>,
         auth_phone_number_hash: Option<String>,
+        access_code_required: bool,
         ip_address: Option<String>,
         user_agent: Option<String>,
         created_at: chrono::DateTime<chrono::FixedOffset>,
@@ -177,6 +181,7 @@ impl SignatureRequest {
             auth_user_id_hash,
             auth_username_hash,
             auth_phone_number_hash,
+            access_code_required,
             ip_address,
             user_agent,
             created_at,

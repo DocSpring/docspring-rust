@@ -17,6 +17,7 @@
 | LicenseRevoked | license_revoked |
 | Accidental | accidental |
 | Declined | declined |
+| Cancelled | cancelled |
 
 
 [[Back to Model list]](../README.md#methods) [[Back to API list]](../README.md#methods) [[Back to README]](../README.md)

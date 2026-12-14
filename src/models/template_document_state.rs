@@ -28,6 +28,8 @@ pub enum TemplateDocumentState {
     DownloadFailed,
     Converting,
     ConversionFailed,
+    NotXfaForm,
+    UnreadableXfaForm,
 
     /// A value this release doesn't know, as the API sent it
     Unknown(String),
@@ -45,6 +47,8 @@ impl TemplateDocumentState {
         Self::DownloadFailed,
         Self::Converting,
         Self::ConversionFailed,
+        Self::NotXfaForm,
+        Self::UnreadableXfaForm,
     ];
 
     /// The value as the API sends it
@@ -59,6 +63,8 @@ impl TemplateDocumentState {
             Self::DownloadFailed => "download_failed",
             Self::Converting => "converting",
             Self::ConversionFailed => "conversion_failed",
+            Self::NotXfaForm => "not_xfa_form",
+            Self::UnreadableXfaForm => "unreadable_xfa_form",
             Self::Unknown(value) => value,
         }
     }
@@ -81,6 +87,8 @@ impl From<&str> for TemplateDocumentState {
             "download_failed" => Self::DownloadFailed,
             "converting" => Self::Converting,
             "conversion_failed" => Self::ConversionFailed,
+            "not_xfa_form" => Self::NotXfaForm,
+            "unreadable_xfa_form" => Self::UnreadableXfaForm,
             _ => Self::Unknown(value.to_owned()),
         }
     }

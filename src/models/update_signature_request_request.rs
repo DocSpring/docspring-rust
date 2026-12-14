@@ -14,6 +14,22 @@ use serde::{Deserialize, Serialize};
 /// UpdateSignatureRequestRequest : The settings to change. Properties left out keep their values.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct UpdateSignatureRequestRequest {
+    /// The name of the person the request is for.
+    #[serde(
+        rename = "name",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub name: Option<Option<String>>,
+    /// Their email address. Null when they have none.
+    #[serde(
+        rename = "email",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub email: Option<Option<String>>,
     /// Your own data about the signature request, such as an ID from your app.
     #[serde(rename = "metadata", skip_serializing_if = "Option::is_none")]
     pub metadata: Option<std::collections::HashMap<String, serde_json::Value>>,
@@ -74,12 +90,22 @@ pub struct UpdateSignatureRequestRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub auth_phone_number_hash: Option<Option<String>>,
+    /// A code the person has to enter before the signing page shows them anything: the document, its fields and the questions it asks first. Give it to them yourself, by phone or in person: DocSpring never sends it, keeps only a hash of it and never returns it (`access_code_required` says whether one is set). After 5 wrong codes their links are locked until you email them their link again (`POST /signature_requests/{signature_request_id}/send`) or change their name, email address or access code. A new token doesn't unlock them. Null removes the code.
+    #[serde(
+        rename = "access_code",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub access_code: Option<Option<String>>,
 }
 
 impl UpdateSignatureRequestRequest {
     /// The settings to change. Properties left out keep their values.
     pub fn new() -> UpdateSignatureRequestRequest {
         UpdateSignatureRequestRequest {
+            name: None,
+            email: None,
             metadata: None,
             auth_type: None,
             auth_second_factor_type: None,
@@ -89,6 +115,7 @@ impl UpdateSignatureRequestRequest {
             auth_user_id_hash: None,
             auth_username_hash: None,
             auth_phone_number_hash: None,
+            access_code: None,
         }
     }
 }

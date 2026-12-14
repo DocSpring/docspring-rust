@@ -32,6 +32,7 @@ pub enum SubmissionState {
     LicenseRevoked,
     Accidental,
     Declined,
+    Cancelled,
 
     /// A value this release doesn't know, as the API sent it
     Unknown(String),
@@ -53,6 +54,7 @@ impl SubmissionState {
         Self::LicenseRevoked,
         Self::Accidental,
         Self::Declined,
+        Self::Cancelled,
     ];
 
     /// The value as the API sends it
@@ -71,6 +73,7 @@ impl SubmissionState {
             Self::LicenseRevoked => "license_revoked",
             Self::Accidental => "accidental",
             Self::Declined => "declined",
+            Self::Cancelled => "cancelled",
             Self::Unknown(value) => value,
         }
     }
@@ -97,6 +100,7 @@ impl From<&str> for SubmissionState {
             "license_revoked" => Self::LicenseRevoked,
             "accidental" => Self::Accidental,
             "declined" => Self::Declined,
+            "cancelled" => Self::Cancelled,
             _ => Self::Unknown(value.to_owned()),
         }
     }

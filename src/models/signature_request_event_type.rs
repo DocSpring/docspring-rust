@@ -27,6 +27,10 @@ pub enum SignatureRequestEventType {
     AllCompleted,
     EmailBounced,
     EmailMarkedAsSpam,
+    AdoptedSignature,
+    AccessCodeVerified,
+    AccessCodeFailed,
+    SignerChanged,
 
     /// A value this release doesn't know, as the API sent it
     Unknown(String),
@@ -43,6 +47,10 @@ impl SignatureRequestEventType {
         Self::AllCompleted,
         Self::EmailBounced,
         Self::EmailMarkedAsSpam,
+        Self::AdoptedSignature,
+        Self::AccessCodeVerified,
+        Self::AccessCodeFailed,
+        Self::SignerChanged,
     ];
 
     /// The value as the API sends it
@@ -56,6 +64,10 @@ impl SignatureRequestEventType {
             Self::AllCompleted => "all_completed",
             Self::EmailBounced => "email_bounced",
             Self::EmailMarkedAsSpam => "email_marked_as_spam",
+            Self::AdoptedSignature => "adopted_signature",
+            Self::AccessCodeVerified => "access_code_verified",
+            Self::AccessCodeFailed => "access_code_failed",
+            Self::SignerChanged => "signer_changed",
             Self::Unknown(value) => value,
         }
     }
@@ -77,6 +89,10 @@ impl From<&str> for SignatureRequestEventType {
             "all_completed" => Self::AllCompleted,
             "email_bounced" => Self::EmailBounced,
             "email_marked_as_spam" => Self::EmailMarkedAsSpam,
+            "adopted_signature" => Self::AdoptedSignature,
+            "access_code_verified" => Self::AccessCodeVerified,
+            "access_code_failed" => Self::AccessCodeFailed,
+            "signer_changed" => Self::SignerChanged,
             _ => Self::Unknown(value.to_owned()),
         }
     }

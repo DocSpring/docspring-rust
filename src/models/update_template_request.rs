@@ -80,7 +80,7 @@ pub struct UpdateTemplateRequest {
     /// The hosted form that /templates/{template_id}/form shows when its URL has no `mode` parameter: `web` (the web form), `visual` (the visual form, where fields are filled in on the PDF) or `dual` (both, in tabs). Only PDF templates have a visual form, so other templates accept only `web`.
     #[serde(rename = "default_form_mode", skip_serializing_if = "Option::is_none")]
     pub default_form_mode: Option<models::TemplateFormMode>,
-    /// Generate PDFs whose text and check fields stay fillable ("Generate Editable PDFs"). A submission's `editable` overrides it.
+    /// Generate PDFs whose text and check fields stay fillable, with an empty signature field where a signature or initials field has no signature ("Generate Editable PDFs"). A submission's `editable` overrides it.
     #[serde(
         rename = "editable_submissions",
         skip_serializing_if = "Option::is_none"
@@ -156,6 +156,14 @@ pub struct UpdateTemplateRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub redirect_url: Option<Option<String>>,
+    /// Your own electronic records and signatures disclosure: the page that "I agree to use electronic records and signatures" links to on the signing form, where you tell signers how to get a paper copy and how to withdraw their consent. Null links to DocSpring's disclosure. The audit trail records the page each signer was shown.
+    #[serde(
+        rename = "signature_request_disclosure_url",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub signature_request_disclosure_url: Option<Option<String>>,
     /// How DocSpring's completed emails send the signed PDF to your signers and CCs: `attachment` (attached, or a download link when it's too big to attach) or `link` (a download link). Null uses your account's rule: a link if your account has signed a BAA, otherwise attached. A signature request uses the value it had when the request was created.
     #[serde(
         rename = "signature_request_email_attachments",
@@ -333,6 +341,9 @@ pub struct UpdateTemplateRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub override_account_expiry: Option<bool>,
+    /// Whether the template is a document sent for signature once. A single-use template isn't in the list of templates and doesn't count toward the plan's templates, and it makes one live signature request (test requests are unlimited). A live submission without signature requests is refused. Set it to false to save the document as a template, which is refused when the plan has no room for another template. A template can't be made single-use after it's created.
+    #[serde(rename = "single_use", skip_serializing_if = "Option::is_none")]
+    pub single_use: Option<bool>,
     /// Add a field for each value the template's code or layout reads for the first time, with a type worked out from how it's used. Existing fields keep their settings, and a field you deleted while the code still read the value stays deleted. Default true. Set it to false to manage the fields yourself with the fields endpoints: a form field whose field isn't on the template then fails its submissions and previews. Only for HTML templates and page designs: a Word template takes it with its document, in PUT /templates/{template_id}/document or PUT /templates/{template_id}/document/upload.
     #[serde(rename = "sync_fields", skip_serializing_if = "Option::is_none")]
     pub sync_fields: Option<bool>,
@@ -369,6 +380,7 @@ impl UpdateTemplateRequest {
             public_submissions: None,
             public_web_form: None,
             redirect_url: None,
+            signature_request_disclosure_url: None,
             signature_request_email_attachments: None,
             signature_request_from_address: None,
             signature_request_include_signing_token: None,
@@ -398,6 +410,7 @@ impl UpdateTemplateRequest {
             html_engine: None,
             layout: None,
             override_account_expiry: None,
+            single_use: None,
             sync_fields: None,
         }
     }

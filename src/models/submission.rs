@@ -32,13 +32,13 @@ pub struct Submission {
     /// `api`: created with the API. `web`: a web form. `reprocess`: a copy of another submission, made to generate its PDF again.
     #[serde(rename = "source")]
     pub source: models::SubmissionSource,
-    /// `pending` until the files have been generated, then `processed`. `waiting_for_signature_requests` until every signature request is completed. `insufficient_credits`: waiting for credits; `error_message` says whether the files are generated once you add them. `account_suspended`: waiting for the account to be reactivated, for up to 30 days. Waiting ends in `error` if it's discarded or takes over 30 days. Every other state is final, with no files: `invalid_data` (the data doesn't match the template's fields: see `data_errors`), `declined` (a signature request was declined), and the states where generating the files failed, which have an `error_message`: `syntax_error` (a mistake in an HTML template's Liquid or SCSS, or in a Word template's tags), `image_download_failed` or `image_processing_failed` (an image in the data or the template couldn't be downloaded or read) and `error` (anything else). Older submissions can also be `license_revoked` or `accidental`.
+    /// `pending` until the files have been generated, then `processed`. `waiting_for_signature_requests` until every signature request is completed. `insufficient_credits`: waiting for credits; `error_message` says whether the files are generated once you add them. `account_suspended`: waiting for the account to be reactivated, for up to 30 days. Waiting ends in `error` if it's discarded or takes over 30 days. Every other state is final, with no files: `invalid_data` (the data doesn't match the template's fields: see `data_errors`), `declined` (a signature request was declined), `cancelled` (you cancelled its signature requests), and the states where generating the files failed, which have an `error_message`: `syntax_error` (a mistake in an HTML template's Liquid or SCSS, or in a Word template's tags), `image_download_failed` or `image_processing_failed` (an image in the data or the template couldn't be downloaded or read) and `error` (anything else). Older submissions can also be `license_revoked` or `accidental`.
     #[serde(rename = "state")]
     pub state: models::SubmissionState,
     /// Test PDFs have a watermark and are free. Live PDFs use credits. Submissions made with a test API token are always test submissions, and the demo API token's are always live.
     #[serde(rename = "test")]
     pub test: bool,
-    /// `true` keeps the PDF's text and check fields fillable, and `false` flattens every field. Left out, the template decides: its `editable_submissions` setting, or each field's own Editable option. A response shows the template's setting when the request left this out. Can't be `true` with `signature_requests`.
+    /// `true` keeps the PDF's text and check fields fillable and leaves an empty signature field where a signature or initials field has no signature, and `false` flattens every field. Left out, the template decides: its `editable_submissions` setting, or each field's own Editable option. A response shows the template's setting when the request left this out. Can't be `true` with `signature_requests`.
     #[serde(rename = "editable")]
     pub editable: bool,
     /// The submission's data, with the values entered in completed signature requests. Empty once the submission has expired. Null in a batch's submissions unless you pass `include_data=true`, and in the events of a webhook that leaves out submission data.
@@ -95,6 +95,15 @@ pub struct Submission {
         deserialize_with = "Option::deserialize"
     )]
     pub preview_generated_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    /// When the submission's signature requests were cancelled. Null unless `state` is `cancelled`.
+    #[serde(rename = "cancelled_at", deserialize_with = "Option::deserialize")]
+    pub cancelled_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    /// The reason given when the signature requests were cancelled, which the signers' email shows. Null when none was given, and once the submission has expired.
+    #[serde(
+        rename = "cancellation_reason",
+        deserialize_with = "Option::deserialize"
+    )]
+    pub cancellation_reason: Option<String>,
     /// Properties the schema doesn't list (it allows additional properties), as they came.
     #[serde(flatten, skip_serializing_if = "serde_json::Map::is_empty")]
     pub additional_properties: serde_json::Map<String, serde_json::Value>,
@@ -129,6 +138,8 @@ impl Submission {
         truncated_text: Option<std::collections::HashMap<String, Vec<String>>>,
         output_formats: Vec<models::OutputFormat>,
         preview_generated_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+        cancelled_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+        cancellation_reason: Option<String>,
     ) -> Submission {
         Submission {
             id,
@@ -157,6 +168,8 @@ impl Submission {
             truncated_text,
             output_formats,
             preview_generated_at,
+            cancelled_at,
+            cancellation_reason,
             additional_properties: serde_json::Map::new(),
         }
     }

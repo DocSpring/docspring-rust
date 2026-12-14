@@ -96,6 +96,14 @@ pub struct SignatureRequestInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub auth_phone_number_hash: Option<Option<String>>,
+    /// A code the person has to enter before the signing page shows them anything: the document, its fields and the questions it asks first. Give it to them yourself, by phone or in person: DocSpring never sends it, keeps only a hash of it and never returns it (`access_code_required` says whether one is set). After 5 wrong codes their links are locked until you email them their link again (`POST /signature_requests/{signature_request_id}/send`) or change their name, email address or access code. A new token doesn't unlock them.
+    #[serde(
+        rename = "access_code",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub access_code: Option<Option<String>>,
     /// Leave out names in `fields` that the template doesn't have, for one field list that you send with several templates. Without it, an unknown name makes the submission `invalid_data`.
     #[serde(
         rename = "ignore_unknown_fields",
@@ -133,6 +141,7 @@ impl SignatureRequestInput {
             auth_user_id_hash: None,
             auth_username_hash: None,
             auth_phone_number_hash: None,
+            access_code: None,
             ignore_unknown_fields: None,
             prefilled_values_editable: None,
             send_email: None,

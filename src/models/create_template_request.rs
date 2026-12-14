@@ -25,7 +25,7 @@ pub struct CreateTemplateRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub description: Option<Option<String>>,
-    /// `pdf`: fields placed on an uploaded PDF. `html`: a PDF rendered from HTML and SCSS. `docx`: a Word document with tags where the data goes, which makes Word documents or PDFs. `page_designer`: a page design, a PDF laid out in the Page Designer from its `layout`. It can't be changed after the template is created.
+    /// `pdf`: fields placed on an uploaded PDF. `html`: a PDF rendered from HTML and SCSS. `docx`: a Word document with tags where the data goes, which makes Word documents or PDFs. `page_designer`: a page design, a PDF laid out in the Page Designer from its `layout`. `xfa_form`: an uploaded XFA form (an Adobe LiveCycle or AEM form, such as IRCC's and USCIS's), filled as Adobe Acrobat Reader fills it, with fields that come from the form. A PDF holding a dynamic XFA form makes an XFA Form even when the request asks for `pdf`: a PDF template can't fill it. It can't be changed after the template is created.
     #[serde(rename = "template_type")]
     pub template_type: models::TemplateType,
     /// What each submission makes unless its request sets `output_formats`: `docx` (a Word document), `odt` (an OpenDocument file, converted from the Word document) or `pdf`. A Word template's is chosen when it's created; other templates always make PDFs. A Word template that encrypts its PDFs makes PDFs, because Word documents and OpenDocument files can't be password-protected.
@@ -75,7 +75,7 @@ pub struct CreateTemplateRequest {
     /// The hosted form that /templates/{template_id}/form shows when its URL has no `mode` parameter: `web` (the web form), `visual` (the visual form, where fields are filled in on the PDF) or `dual` (both, in tabs). Only PDF templates have a visual form, so other templates accept only `web`.
     #[serde(rename = "default_form_mode", skip_serializing_if = "Option::is_none")]
     pub default_form_mode: Option<models::TemplateFormMode>,
-    /// Generate PDFs whose text and check fields stay fillable ("Generate Editable PDFs"). A submission's `editable` overrides it.
+    /// Generate PDFs whose text and check fields stay fillable, with an empty signature field where a signature or initials field has no signature ("Generate Editable PDFs"). A submission's `editable` overrides it.
     #[serde(
         rename = "editable_submissions",
         skip_serializing_if = "Option::is_none"
@@ -151,6 +151,14 @@ pub struct CreateTemplateRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub redirect_url: Option<Option<String>>,
+    /// Your own electronic records and signatures disclosure: the page that "I agree to use electronic records and signatures" links to on the signing form, where you tell signers how to get a paper copy and how to withdraw their consent. Null links to DocSpring's disclosure. The audit trail records the page each signer was shown.
+    #[serde(
+        rename = "signature_request_disclosure_url",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub signature_request_disclosure_url: Option<Option<String>>,
     /// How DocSpring's completed emails send the signed PDF to your signers and CCs: `attachment` (attached, or a download link when it's too big to attach) or `link` (a download link). Null uses your account's rule: a link if your account has signed a BAA, otherwise attached. A signature request uses the value it had when the request was created.
     #[serde(
         rename = "signature_request_email_attachments",
@@ -322,6 +330,9 @@ pub struct CreateTemplateRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub override_account_expiry: Option<bool>,
+    /// Whether the template is a document sent for signature once. A single-use template isn't in the list of templates and doesn't count toward the plan's templates, and it makes one live signature request (test requests are unlimited). A live submission without signature requests is refused. Set it to false to save the document as a template, which is refused when the plan has no room for another template. A template can't be made single-use after it's created.
+    #[serde(rename = "single_use", skip_serializing_if = "Option::is_none")]
+    pub single_use: Option<bool>,
     /// Add a field for each value the template's code, Word document or layout reads for the first time, with a type worked out from how it's used. Existing fields keep their settings, and a field you deleted while the code still read the value stays deleted. Default true. Set it to false to manage the fields yourself with the fields endpoints: a form field whose field isn't on the template then fails its submissions and previews. Only for HTML templates, Word templates and page designs.
     #[serde(rename = "sync_fields", skip_serializing_if = "Option::is_none")]
     pub sync_fields: Option<bool>,
@@ -337,7 +348,7 @@ pub struct CreateTemplateRequest {
     /// The file's name, for a `cache_id` (presigned uploads don't send one) or `document_base64`. A `document_url`'s is the last part of its path unless you set it.
     #[serde(rename = "filename", skip_serializing_if = "Option::is_none")]
     pub filename: Option<String>,
-    /// Set up the PDF's fields as DocSpring's "Automatically detect fields" upload option does: import or detect the fields, name them with AI, and set up conditional logic. `field_source`, `field_naming` and `field_logic` choose how. Default false. `document.page_processing_statuses` and `document.field_logic_status` show how it's going, and `document.state` becomes `processed` once every page's fields are set up.
+    /// Set up the PDF's fields as DocSpring's "Automatically detect fields" upload option does: import or detect the fields, name them with AI, and set up conditional logic. `field_source`, `field_naming` and `field_logic` choose how. Default false. `document.page_processing_statuses` and `document.field_logic_status` show how it's going, and `document.state` becomes `processed` once every page's fields are set up. An XFA Form's fields come from its form, so for one `detect_fields` only names them with AI, and the other field setup options don't apply. A dynamic XFA form sent as a `pdf` template becomes an XFA Form: `detect_fields` names its fields with AI unless `field_naming` is `preserve`.
     #[serde(rename = "detect_fields", skip_serializing_if = "Option::is_none")]
     pub detect_fields: Option<bool>,
     /// With `detect_fields`, where the fields come from. `auto` (the default) imports the form fields of a fillable PDF and detects the fields of a PDF without them; `pdf_detection` detects the fields from the page layout, even on a fillable PDF; `pdf_form_fields` only imports the PDF's form fields.
@@ -388,6 +399,7 @@ impl CreateTemplateRequest {
             public_submissions: None,
             public_web_form: None,
             redirect_url: None,
+            signature_request_disclosure_url: None,
             signature_request_email_attachments: None,
             signature_request_from_address: None,
             signature_request_include_signing_token: None,
@@ -415,6 +427,7 @@ impl CreateTemplateRequest {
             html_engine: None,
             layout: None,
             override_account_expiry: None,
+            single_use: None,
             sync_fields: None,
             cache_id: None,
             document_url: None,

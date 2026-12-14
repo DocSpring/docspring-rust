@@ -7,6 +7,7 @@ Method | HTTP request | Description
 [**add_page_numbers**](Client.md#add_page_numbers) | **POST** /jobs/add_page_numbers | Add page numbers
 [**add_template_fields**](Client.md#add_template_fields) | **POST** /templates/{template_id}/fields | Add fields to a template
 [**ask_support_help**](Client.md#ask_support_help) | **POST** /support/help | Ask for help
+[**cancel_submission**](Client.md#cancel_submission) | **POST** /submissions/{submission_id}/cancel | Cancel a submission's signature requests
 [**compress_pdf**](Client.md#compress_pdf) | **POST** /jobs/compress_pdf | Compress a PDF
 [**copy_template**](Client.md#copy_template) | **POST** /templates/{template_id}/copy | Copy a template
 [**create_account_email_action**](Client.md#create_account_email_action) | **POST** /email_actions | Create an account email action
@@ -19,8 +20,8 @@ Method | HTTP request | Description
 [**create_signature_request_event**](Client.md#create_signature_request_event) | **POST** /signature_requests/{signature_request_id}/events | Record a signature request event
 [**create_signature_request_token**](Client.md#create_signature_request_token) | **POST** /signature_requests/{signature_request_id}/tokens | Create a signature request token
 [**create_slack_notification**](Client.md#create_slack_notification) | **POST** /templates/{template_id}/slack_notifications | Create a Slack notification
-[**create_submission**](Client.md#create_submission) | **POST** /templates/{template_id}/submissions | Generate a PDF
-[**create_submission_batch**](Client.md#create_submission_batch) | **POST** /submissions/batches | Generate PDFs in a batch
+[**create_submission**](Client.md#create_submission) | **POST** /templates/{template_id}/submissions | Create a submission
+[**create_submission_batch**](Client.md#create_submission_batch) | **POST** /submissions/batches | Create a submission batch
 [**create_template**](Client.md#create_template) | **POST** /templates | Create a template
 [**create_template_preview**](Client.md#create_template_preview) | **POST** /templates/{template_id}/previews | Preview a template with data
 [**create_webhook**](Client.md#create_webhook) | **POST** /webhooks | Create a webhook
@@ -99,6 +100,7 @@ Method | HTTP request | Description
 [**send_account_email_action_test_email**](Client.md#send_account_email_action_test_email) | **POST** /email_actions/{email_action_id}/test_email | Send a test email for an account email action
 [**send_account_slack_notification_test_message**](Client.md#send_account_slack_notification_test_message) | **POST** /slack_notifications/{slack_notification_id}/test_message | Send a test message for an account Slack notification
 [**send_email_action_test_email**](Client.md#send_email_action_test_email) | **POST** /templates/{template_id}/email_actions/{email_action_id}/test_email | Send a test email
+[**send_signature_request**](Client.md#send_signature_request) | **POST** /signature_requests/{signature_request_id}/send | Send a signature request
 [**send_slack_notification_test_message**](Client.md#send_slack_notification_test_message) | **POST** /templates/{template_id}/slack_notifications/{slack_notification_id}/test_message | Send a test Slack message
 [**send_support_feedback**](Client.md#send_support_feedback) | **POST** /support/feedback | Send feedback
 [**split_pdf**](Client.md#split_pdf) | **POST** /jobs/split_pdf | Split a PDF
@@ -211,6 +213,40 @@ Name | Type | Description  | Required | Notes
 ### Return type
 
 [**models::SupportHelp**](SupportHelp.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
+## cancel_submission
+
+> async fn cancel_submission(&self, params: CancelSubmissionParams) -> Result<models::Submission, Error<CancelSubmissionError>>
+Cancel a submission's signature requests
+
+Cancels a submission's signature requests while a signer is still to finish. It's final: the submission's `state` becomes `cancelled`, no PDF is generated and no credits are used. Signing links say the request was cancelled, and each signer DocSpring had emailed a link gets an email, with your `reason` if you give one.  A submission whose signers have all finished can't be cancelled, nor one that was declined or has expired. 
+
+### Parameters
+
+Set them on `CancelSubmissionParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**submission_id** | **String** | The submission's ID. | [required] |
+**body** | [**CancelSubmissionRequest**](CancelSubmissionRequest.md) | Why the signature requests are cancelled. The body can be left out. | [required] |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::Submission**](Submission.md)
 
 ### Authorization
 
@@ -630,9 +666,9 @@ Name | Type | Description  | Required | Notes
 ## create_submission
 
 > async fn create_submission(&self, params: CreateSubmissionParams) -> Result<models::Submission, Error<CreateSubmissionError>>
-Generate a PDF
+Create a submission
 
-Creates a submission: fills in a template with your data and generates a PDF. The PDF is generated in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /submissions/{submission_id} until `state` isn't `pending`.  Data that doesn't match the template's fields returns a 422 with an `invalid_data` error. The submission is still saved, with its errors, so you can find it in DocSpring: the error's `submission_id` is its ID.  With `signature_requests`, the PDF is generated once everyone has signed. DocSpring emails each signer a link to sign, unless `send_email` is false, and can send reminders and the completed document. 
+Creates a submission: fills in a template with your data and makes its document, a PDF, or a Word template's Word document or OpenDocument file (`output_formats`). It's made in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /submissions/{submission_id} until `state` isn't `pending`.  Data that doesn't match the template's fields returns a 422 with an `invalid_data` error. The submission is still saved, with its errors, so you can find it in DocSpring: the error's `submission_id` is its ID.  With `signature_requests`, the document is made once everyone has signed. DocSpring emails each signer a link to sign, unless `send_email` is false, and can send reminders and the completed document. 
 
 ### Parameters
 
@@ -666,9 +702,9 @@ Name | Type | Description  | Required | Notes
 ## create_submission_batch
 
 > async fn create_submission_batch(&self, params: CreateSubmissionBatchParams) -> Result<models::SubmissionBatch, Error<CreateSubmissionBatchError>>
-Generate PDFs in a batch
+Create a submission batch
 
-Creates up to 50 submissions in one request, from one template or several. The PDFs are only generated when every submission is valid. On sync.api hosts the request waits until every PDF has been generated (unless you pass `wait=false`), otherwise poll GET /submissions/batches/{submission_batch_id} until `processed_at` is set.  When any submission is invalid, nothing is generated and the request returns a 422. Submissions whose data doesn't match their template's fields are still saved with their errors (an `invalid_data` error, with each one's `submission_id` in its details), so you can find them in DocSpring. The other submissions aren't saved. 
+Creates up to 50 submissions in one request, from one template or several. Their documents (PDFs, or Word templates' Word documents or OpenDocument files) are only made when every submission is valid. On sync.api hosts the request waits until every one has been made (unless you pass `wait=false`), otherwise poll GET /submissions/batches/{submission_batch_id} until `processed_at` is set.  When any submission is invalid, nothing is generated and the request returns a 422. Submissions whose data doesn't match their template's fields are still saved with their errors (an `invalid_data` error, with each one's `submission_id` in its details), so you can find them in DocSpring. The other submissions aren't saved. 
 
 ### Parameters
 
@@ -3314,6 +3350,39 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
 
 
+## send_signature_request
+
+> async fn send_signature_request(&self, params: SendSignatureRequestParams) -> Result<models::SignatureRequest, Error<SendSignatureRequestError>>
+Send a signature request
+
+Emails the person their signing link, for the first time or again. Every email has a fresh link, which works for 7 days. For a submission whose signers DocSpring emails (created with `send_email`), and a signature request that's pending, has an email address and whose turn has come when the signers sign in order.  A person can be sent their link once every 10 minutes: a sooner request gets a 429 with a `Retry-After` header. The email counts toward the account's daily limit. 
+
+### Parameters
+
+Set them on `SendSignatureRequestParams::builder()`.
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**signature_request_id** | **String** | The signature request's ID. | [required] |
+**idempotency_key** | Option<**String**> | A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links. |  |
+
+### Return type
+
+[**models::SignatureRequest**](SignatureRequest.md)
+
+### Authorization
+
+[api_token_basic](../README.md#install-and-configure)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#methods) [[Back to Model list]](../README.md#methods) [[Back to README]](../README.md)
+
+
 ## send_slack_notification_test_message
 
 > async fn send_slack_notification_test_message(&self, params: SendSlackNotificationTestMessageParams) -> Result<models::SlackNotificationTestMessage, Error<SendSlackNotificationTestMessageError>>
@@ -3585,7 +3654,7 @@ Name | Type | Description  | Required | Notes
 > async fn update_signature_request(&self, params: UpdateSignatureRequestParams) -> Result<models::SignatureRequest, Error<UpdateSignatureRequestError>>
 Update a signature request
 
-Changes a pending signature request's metadata, or how your app authenticated the person (for the audit trail). Once the person has opened it, only its metadata can be changed, and a completed or declined signature request can't be changed. 
+Changes a pending signature request: the person's name or email address, its metadata, or how your app authenticated the person (for the audit trail). Once the person has opened it, only the name, the email address and the metadata can be changed, and a completed or declined signature request can't be changed.  A new email address (not only a change of case) stops every signing link made for the old one. When DocSpring had emailed the person their link, it emails the new address a fresh one. 
 
 ### Parameters
 
@@ -3835,13 +3904,13 @@ Set them on `UploadTemplateParams::builder()`.
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**document** | **std::path::PathBuf** | A PDF (for a PDF template) or a Word document (.docx or .odt, for a Word template). DocSpring converts an OpenDocument text file (.odt) to a Word document after responding: the template's `document.state` is `converting` until then (sync.api hosts wait for it). | [required] |
+**document** | **std::path::PathBuf** | A PDF (for a PDF template) or a Word document (.docx or .odt, for a Word template). A PDF whose XFA form draws its own pages (a dynamic XFA form) makes an XFA Form; to make one from a static XFA form, use POST /templates with `template_type` `xfa_form`. DocSpring converts an OpenDocument text file (.odt) to a Word document after responding: the template's `document.state` is `converting` until then (sync.api hosts wait for it). | [required] |
 **wait** | Option<**bool**> | Wait until the PDF has been processed, a `document_url`'s PDF or Word document downloaded, and an OpenDocument file converted, before responding. Default true on sync.api hosts. |  |
 **name** | Option<**String**> | The template's name. |  |
 **description** | Option<**String**> | The template's description. |  |
 **parent_folder_id** | Option<**String**> | The folder to put the template in. Left out, it's created at the root. |  |
 **ai_field_naming_language** | Option<[**AiFieldNamingLanguage**](AiFieldNamingLanguage.md)> | The language AI field setup names fields in: `auto` uses the form's language when it's written in the Latin alphabet without accents, and English otherwise; `english` always uses English; `form_language` uses the form's language and script. Default: your account's template settings. |  |
-**detect_fields** | Option<**bool**> | Set up the PDF's fields as DocSpring's "Automatically detect fields" upload option does: import or detect the fields, name them with AI, and set up conditional logic. `field_source`, `field_naming` and `field_logic` choose how. Default false. `document.page_processing_statuses` and `document.field_logic_status` show how it's going, and `document.state` becomes `processed` once every page's fields are set up. |  |
+**detect_fields** | Option<**bool**> | Set up the PDF's fields as DocSpring's "Automatically detect fields" upload option does: import or detect the fields, name them with AI, and set up conditional logic. `field_source`, `field_naming` and `field_logic` choose how. Default false. `document.page_processing_statuses` and `document.field_logic_status` show how it's going, and `document.state` becomes `processed` once every page's fields are set up. An XFA Form's fields come from its form, so for one `detect_fields` only names them with AI, and the other field setup options don't apply. A dynamic XFA form sent as a `pdf` template becomes an XFA Form: `detect_fields` names its fields with AI unless `field_naming` is `preserve`. |  |
 **field_source** | Option<[**FieldSetupSource**](FieldSetupSource.md)> | With `detect_fields`, where the fields come from. `auto` (the default) imports the form fields of a fillable PDF and detects the fields of a PDF without them; `pdf_detection` detects the fields from the page layout, even on a fillable PDF; `pdf_form_fields` only imports the PDF's form fields. |  |
 **field_naming** | Option<[**FieldSetupNaming**](FieldSetupNaming.md)> | With `detect_fields`, how the fields are named. `ai` (the default) names them and sets their types and settings with AI; `preserve` keeps the names of the PDF's form fields, and AI only names the fields it detected. `preserve` needs `field_source` `auto` or `pdf_form_fields`. |  |
 **field_logic** | Option<[**FieldSetupLogic**](FieldSetupLogic.md)> | With `detect_fields`, whether AI reads the whole form once the fields are named and sets up conditional logic and required fields (`ai`) or not (`none`). Default: your account's template settings. |  |

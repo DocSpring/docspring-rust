@@ -12,6 +12,8 @@ pub mod barcode_symbology;
 pub use self::barcode_symbology::BarcodeSymbology;
 pub mod base64_job_source;
 pub use self::base64_job_source::Base64JobSource;
+pub mod cancel_submission_request;
+pub use self::cancel_submission_request::CancelSubmissionRequest;
 pub mod check_character;
 pub use self::check_character::CheckCharacter;
 pub mod combined_field_type;

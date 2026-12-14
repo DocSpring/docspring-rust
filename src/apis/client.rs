@@ -46,6 +46,14 @@ pub trait Api: Send + Sync {
         params: AskSupportHelpParams,
     ) -> Result<models::SupportHelp, Error<AskSupportHelpError>>;
 
+    /// POST /submissions/{submission_id}/cancel
+    ///
+    /// Cancels a submission's signature requests while a signer is still to finish. It's final: the submission's `state` becomes `cancelled`, no PDF is generated and no credits are used. Signing links say the request was cancelled, and each signer DocSpring had emailed a link gets an email, with your `reason` if you give one.  A submission whose signers have all finished can't be cancelled, nor one that was declined or has expired.
+    async fn cancel_submission(
+        &self,
+        params: CancelSubmissionParams,
+    ) -> Result<models::Submission, Error<CancelSubmissionError>>;
+
     /// POST /jobs/compress_pdf
     ///
     /// Makes a PDF smaller without losing quality: streams are recompressed and objects packed, and images keep their quality.  Returns a job. The tool runs in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /jobs/{job_id} until `state` isn't `pending`. The job's files are kept for a day after it finishes, unless you set `expires_in`.
@@ -144,7 +152,7 @@ pub trait Api: Send + Sync {
 
     /// POST /templates/{template_id}/submissions
     ///
-    /// Creates a submission: fills in a template with your data and generates a PDF. The PDF is generated in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /submissions/{submission_id} until `state` isn't `pending`.  Data that doesn't match the template's fields returns a 422 with an `invalid_data` error. The submission is still saved, with its errors, so you can find it in DocSpring: the error's `submission_id` is its ID.  With `signature_requests`, the PDF is generated once everyone has signed. DocSpring emails each signer a link to sign, unless `send_email` is false, and can send reminders and the completed document.
+    /// Creates a submission: fills in a template with your data and makes its document, a PDF, or a Word template's Word document or OpenDocument file (`output_formats`). It's made in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /submissions/{submission_id} until `state` isn't `pending`.  Data that doesn't match the template's fields returns a 422 with an `invalid_data` error. The submission is still saved, with its errors, so you can find it in DocSpring: the error's `submission_id` is its ID.  With `signature_requests`, the document is made once everyone has signed. DocSpring emails each signer a link to sign, unless `send_email` is false, and can send reminders and the completed document.
     async fn create_submission(
         &self,
         params: CreateSubmissionParams,
@@ -152,7 +160,7 @@ pub trait Api: Send + Sync {
 
     /// POST /submissions/batches
     ///
-    /// Creates up to 50 submissions in one request, from one template or several. The PDFs are only generated when every submission is valid. On sync.api hosts the request waits until every PDF has been generated (unless you pass `wait=false`), otherwise poll GET /submissions/batches/{submission_batch_id} until `processed_at` is set.  When any submission is invalid, nothing is generated and the request returns a 422. Submissions whose data doesn't match their template's fields are still saved with their errors (an `invalid_data` error, with each one's `submission_id` in its details), so you can find them in DocSpring. The other submissions aren't saved.
+    /// Creates up to 50 submissions in one request, from one template or several. Their documents (PDFs, or Word templates' Word documents or OpenDocument files) are only made when every submission is valid. On sync.api hosts the request waits until every one has been made (unless you pass `wait=false`), otherwise poll GET /submissions/batches/{submission_batch_id} until `processed_at` is set.  When any submission is invalid, nothing is generated and the request returns a 422. Submissions whose data doesn't match their template's fields are still saved with their errors (an `invalid_data` error, with each one's `submission_id` in its details), so you can find them in DocSpring. The other submissions aren't saved.
     async fn create_submission_batch(
         &self,
         params: CreateSubmissionBatchParams,
@@ -779,6 +787,14 @@ pub trait Api: Send + Sync {
         params: SendEmailActionTestEmailParams,
     ) -> Result<models::EmailActionTestEmail, Error<SendEmailActionTestEmailError>>;
 
+    /// POST /signature_requests/{signature_request_id}/send
+    ///
+    /// Emails the person their signing link, for the first time or again. Every email has a fresh link, which works for 7 days. For a submission whose signers DocSpring emails (created with `send_email`), and a signature request that's pending, has an email address and whose turn has come when the signers sign in order.  A person can be sent their link once every 10 minutes: a sooner request gets a 429 with a `Retry-After` header. The email counts toward the account's daily limit.
+    async fn send_signature_request(
+        &self,
+        params: SendSignatureRequestParams,
+    ) -> Result<models::SignatureRequest, Error<SendSignatureRequestError>>;
+
     /// POST /templates/{template_id}/slack_notifications/{slack_notification_id}/test_message
     ///
     /// Posts a test message to the Slack notification's channel now, so you can check that it arrives. The message says it's a test, names the API token's user and lists the events the Slack notification posts for this template. It isn't recorded on any submission, and a test that fails doesn't count against the Slack notification.  An app connected with OAuth can only send a test message for a Slack notification it created. You can send 20 test messages an hour.
@@ -841,7 +857,7 @@ pub trait Api: Send + Sync {
 
     /// PUT /signature_requests/{signature_request_id}
     ///
-    /// Changes a pending signature request's metadata, or how your app authenticated the person (for the audit trail). Once the person has opened it, only its metadata can be changed, and a completed or declined signature request can't be changed.
+    /// Changes a pending signature request: the person's name or email address, its metadata, or how your app authenticated the person (for the audit trail). Once the person has opened it, only the name, the email address and the metadata can be changed, and a completed or declined signature request can't be changed.  A new email address (not only a change of case) stops every signing link made for the old one. When DocSpring had emailed the person their link, it emails the new address a fresh one.
     async fn update_signature_request(
         &self,
         params: UpdateSignatureRequestParams,
@@ -984,6 +1000,19 @@ pub struct AskSupportHelpParams {
     pub body: models::AskSupportHelpRequest,
     /// On a sync.api host, whether to wait for the answer (the default). With `false`, and on other hosts, the response is the pending help request: get it until its `state` isn't `pending`.
     pub wait: Option<bool>,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
+/// struct for passing parameters to the method [`Api::cancel_submission`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct CancelSubmissionParams {
+    /// The submission's ID.
+    pub submission_id: String,
+    /// Why the signature requests are cancelled. The body can be left out.
+    pub body: models::CancelSubmissionRequest,
     /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
     pub idempotency_key: Option<String>,
 }
@@ -2109,6 +2138,17 @@ pub struct SendEmailActionTestEmailParams {
     pub idempotency_key: Option<String>,
 }
 
+/// struct for passing parameters to the method [`Api::send_signature_request`]
+#[derive(Clone, Debug, ::bon::Builder)]
+#[builder(on(String, into), on(std::path::PathBuf, into))]
+#[non_exhaustive]
+pub struct SendSignatureRequestParams {
+    /// The signature request's ID.
+    pub signature_request_id: String,
+    /// A key of your own, such as a UUID, that makes it safe to send this request again: for 24 hours, DocSpring answers a request with the same key from the same API token with the first request's response (and an `Idempotent-Replayed: true` header) instead of processing it again. Send a new key with each new request, and the same key each time you send the same request again, such as after a timeout, a network error or a 5xx. The same key with a different request is a 422 `idempotency_key_reused`. A 409 `idempotency_key_in_use` with a `Retry-After` header means the first request is still being processed: send the request again then. A repeated response is the first one as it was, so its `download_url` links may have expired: use `permanent_url`, or get the record again for new links.
+    pub idempotency_key: Option<String>,
+}
+
 /// struct for passing parameters to the method [`Api::send_slack_notification_test_message`]
 #[derive(Clone, Debug, ::bon::Builder)]
 #[builder(on(String, into), on(std::path::PathBuf, into))]
@@ -2304,7 +2344,7 @@ pub struct UpdateWebhookParams {
 #[builder(on(String, into), on(std::path::PathBuf, into))]
 #[non_exhaustive]
 pub struct UploadTemplateParams {
-    /// A PDF (for a PDF template) or a Word document (.docx or .odt, for a Word template). DocSpring converts an OpenDocument text file (.odt) to a Word document after responding: the template's `document.state` is `converting` until then (sync.api hosts wait for it).
+    /// A PDF (for a PDF template) or a Word document (.docx or .odt, for a Word template). A PDF whose XFA form draws its own pages (a dynamic XFA form) makes an XFA Form; to make one from a static XFA form, use POST /templates with `template_type` `xfa_form`. DocSpring converts an OpenDocument text file (.odt) to a Word document after responding: the template's `document.state` is `converting` until then (sync.api hosts wait for it).
     pub document: std::path::PathBuf,
     /// Wait until the PDF has been processed, a `document_url`'s PDF or Word document downloaded, and an OpenDocument file converted, before responding. Default true on sync.api hosts.
     pub wait: Option<bool>,
@@ -2316,7 +2356,7 @@ pub struct UploadTemplateParams {
     pub parent_folder_id: Option<String>,
     /// The language AI field setup names fields in: `auto` uses the form's language when it's written in the Latin alphabet without accents, and English otherwise; `english` always uses English; `form_language` uses the form's language and script. Default: your account's template settings.
     pub ai_field_naming_language: Option<models::AiFieldNamingLanguage>,
-    /// Set up the PDF's fields as DocSpring's "Automatically detect fields" upload option does: import or detect the fields, name them with AI, and set up conditional logic. `field_source`, `field_naming` and `field_logic` choose how. Default false. `document.page_processing_statuses` and `document.field_logic_status` show how it's going, and `document.state` becomes `processed` once every page's fields are set up.
+    /// Set up the PDF's fields as DocSpring's "Automatically detect fields" upload option does: import or detect the fields, name them with AI, and set up conditional logic. `field_source`, `field_naming` and `field_logic` choose how. Default false. `document.page_processing_statuses` and `document.field_logic_status` show how it's going, and `document.state` becomes `processed` once every page's fields are set up. An XFA Form's fields come from its form, so for one `detect_fields` only names them with AI, and the other field setup options don't apply. A dynamic XFA form sent as a `pdf` template becomes an XFA Form: `detect_fields` names its fields with AI unless `field_naming` is `preserve`.
     pub detect_fields: Option<bool>,
     /// With `detect_fields`, where the fields come from. `auto` (the default) imports the form fields of a fillable PDF and detects the fields of a PDF without them; `pdf_detection` detects the fields from the page layout, even on a fillable PDF; `pdf_form_fields` only imports the PDF's form fields.
     pub field_source: Option<models::FieldSetupSource>,
@@ -2677,6 +2717,107 @@ impl Api for Client {
                 _ => serde_json::from_str(&local_var_content)
                     .ok()
                     .map(AskSupportHelpError::UnknownValue),
+            };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
+    /// Cancels a submission's signature requests while a signer is still to finish. It's final: the submission's `state` becomes `cancelled`, no PDF is generated and no credits are used. Signing links say the request was cancelled, and each signer DocSpring had emailed a link gets an email, with your `reason` if you give one.  A submission whose signers have all finished can't be cancelled, nor one that was declined or has expired.
+    async fn cancel_submission(
+        &self,
+        params: CancelSubmissionParams,
+    ) -> Result<models::Submission, Error<CancelSubmissionError>> {
+        let CancelSubmissionParams {
+            submission_id,
+            body,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/submissions/{submission_id}/cancel",
+            local_var_configuration.base_path,
+            submission_id = crate::apis::urlencode(submission_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+        local_var_req_builder = local_var_req_builder.json(&body);
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "cancelSubmission",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Submission`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::Submission`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<CancelSubmissionError> = match local_var_status.as_u16() {
+                409 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::Status409),
+                403 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::Status403),
+                422 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::Status422),
+                404 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::Status404),
+                401 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::Status401),
+                429 => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::Status429),
+                _ => serde_json::from_str(&local_var_content)
+                    .ok()
+                    .map(CancelSubmissionError::UnknownValue),
             };
             let local_var_error = ResponseContent {
                 status: local_var_status,
@@ -3844,7 +3985,7 @@ impl Api for Client {
         }
     }
 
-    /// Creates a submission: fills in a template with your data and generates a PDF. The PDF is generated in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /submissions/{submission_id} until `state` isn't `pending`.  Data that doesn't match the template's fields returns a 422 with an `invalid_data` error. The submission is still saved, with its errors, so you can find it in DocSpring: the error's `submission_id` is its ID.  With `signature_requests`, the PDF is generated once everyone has signed. DocSpring emails each signer a link to sign, unless `send_email` is false, and can send reminders and the completed document.
+    /// Creates a submission: fills in a template with your data and makes its document, a PDF, or a Word template's Word document or OpenDocument file (`output_formats`). It's made in the background: on sync.api hosts the request waits for it (unless you pass `wait=false`), otherwise poll GET /submissions/{submission_id} until `state` isn't `pending`.  Data that doesn't match the template's fields returns a 422 with an `invalid_data` error. The submission is still saved, with its errors, so you can find it in DocSpring: the error's `submission_id` is its ID.  With `signature_requests`, the document is made once everyone has signed. DocSpring emails each signer a link to sign, unless `send_email` is false, and can send reminders and the completed document.
     async fn create_submission(
         &self,
         params: CreateSubmissionParams,
@@ -3961,7 +4102,7 @@ impl Api for Client {
         }
     }
 
-    /// Creates up to 50 submissions in one request, from one template or several. The PDFs are only generated when every submission is valid. On sync.api hosts the request waits until every PDF has been generated (unless you pass `wait=false`), otherwise poll GET /submissions/batches/{submission_batch_id} until `processed_at` is set.  When any submission is invalid, nothing is generated and the request returns a 422. Submissions whose data doesn't match their template's fields are still saved with their errors (an `invalid_data` error, with each one's `submission_id` in its details), so you can find them in DocSpring. The other submissions aren't saved.
+    /// Creates up to 50 submissions in one request, from one template or several. Their documents (PDFs, or Word templates' Word documents or OpenDocument files) are only made when every submission is valid. On sync.api hosts the request waits until every one has been made (unless you pass `wait=false`), otherwise poll GET /submissions/batches/{submission_batch_id} until `processed_at` is set.  When any submission is invalid, nothing is generated and the request returns a 422. Submissions whose data doesn't match their template's fields are still saved with their errors (an `invalid_data` error, with each one's `submission_id` in its details), so you can find them in DocSpring. The other submissions aren't saved.
     async fn create_submission_batch(
         &self,
         params: CreateSubmissionBatchParams,
@@ -11369,6 +11510,100 @@ impl Api for Client {
         }
     }
 
+    /// Emails the person their signing link, for the first time or again. Every email has a fresh link, which works for 7 days. For a submission whose signers DocSpring emails (created with `send_email`), and a signature request that's pending, has an email address and whose turn has come when the signers sign in order.  A person can be sent their link once every 10 minutes: a sooner request gets a 429 with a `Retry-After` header. The email counts toward the account's daily limit.
+    async fn send_signature_request(
+        &self,
+        params: SendSignatureRequestParams,
+    ) -> Result<models::SignatureRequest, Error<SendSignatureRequestError>> {
+        let SendSignatureRequestParams {
+            signature_request_id,
+            idempotency_key,
+        } = params;
+
+        let local_var_configuration = &self.configuration;
+
+        let local_var_client = &local_var_configuration.client;
+
+        let local_var_uri_str = format!(
+            "{}/signature_requests/{signature_request_id}/send",
+            local_var_configuration.base_path,
+            signature_request_id = crate::apis::urlencode(signature_request_id)
+        );
+        let mut local_var_req_builder =
+            local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
+
+        if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
+            local_var_req_builder = local_var_req_builder
+                .header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
+        }
+        if let Some(local_var_param_value) = idempotency_key {
+            local_var_req_builder =
+                local_var_req_builder.header("Idempotency-Key", local_var_param_value.to_string());
+        }
+        if let Some(ref local_var_auth_conf) = local_var_configuration.basic_auth {
+            local_var_req_builder = local_var_req_builder.basic_auth(
+                local_var_auth_conf.0.to_owned(),
+                local_var_auth_conf.1.to_owned(),
+            );
+        };
+
+        let local_var_req = local_var_req_builder.build()?;
+        crate::request_validator::check_request(
+            local_var_configuration,
+            "sendSignatureRequest",
+            &local_var_req,
+            None,
+        )?;
+        let local_var_resp = local_var_client.execute(local_var_req).await?;
+
+        let local_var_status = local_var_resp.status();
+        let local_var_content_type = local_var_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream");
+        let local_var_content_type = super::ContentType::from(local_var_content_type);
+        let local_var_headers = local_var_resp.headers().clone();
+        let local_var_content = local_var_resp.text().await?;
+
+        if !local_var_status.is_client_error() && !local_var_status.is_server_error() {
+            match local_var_content_type {
+                ContentType::Json => serde_json::from_str(&local_var_content).map_err(Error::from),
+                ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SignatureRequest`"))),
+                ContentType::Unsupported(local_var_unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{local_var_unknown_type}` content type response that cannot be converted to `models::SignatureRequest`")))),
+            }
+        } else {
+            // The error enum is untagged, so decoding the body alone would pick the first variant its shape fits:
+            // the response's status picks the variant instead. Exact codes come before ranges (4XX), which match
+            // what's left of theirs, and a response without a body gives its variant without decoding one.
+            let local_var_entity: Option<SendSignatureRequestError> =
+                match local_var_status.as_u16() {
+                    429 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSignatureRequestError::Status429),
+                    409 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSignatureRequestError::Status409),
+                    404 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSignatureRequestError::Status404),
+                    401 => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSignatureRequestError::Status401),
+                    _ => serde_json::from_str(&local_var_content)
+                        .ok()
+                        .map(SendSignatureRequestError::UnknownValue),
+                };
+            let local_var_error = ResponseContent {
+                status: local_var_status,
+                headers: local_var_headers,
+                content: local_var_content,
+                entity: local_var_entity,
+            };
+            Err(Error::ResponseError(local_var_error))
+        }
+    }
+
     /// Posts a test message to the Slack notification's channel now, so you can check that it arrives. The message says it's a test, names the API token's user and lists the events the Slack notification posts for this template. It isn't recorded on any submission, and a test that fails doesn't count against the Slack notification.  An app connected with OAuth can only send a test message for a Slack notification it created. You can send 20 test messages an hour.
     async fn send_slack_notification_test_message(
         &self,
@@ -12104,7 +12339,7 @@ impl Api for Client {
         }
     }
 
-    /// Changes a pending signature request's metadata, or how your app authenticated the person (for the audit trail). Once the person has opened it, only its metadata can be changed, and a completed or declined signature request can't be changed.
+    /// Changes a pending signature request: the person's name or email address, its metadata, or how your app authenticated the person (for the audit trail). Once the person has opened it, only the name, the email address and the metadata can be changed, and a completed or declined signature request can't be changed.  A new email address (not only a change of case) stops every signing link made for the old one. When DocSpring had emailed the person their link, it emails the new address a fresh one.
     async fn update_signature_request(
         &self,
         params: UpdateSignatureRequestParams,
@@ -13460,6 +13695,19 @@ pub enum AskSupportHelpError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`Api::cancel_submission`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CancelSubmissionError {
+    Status409(models::ErrorResponse),
+    Status403(models::ErrorResponse),
+    Status422(models::ErrorResponse),
+    Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
+    Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`Api::compress_pdf`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -14458,6 +14706,17 @@ pub enum SendEmailActionTestEmailError {
     Status403(models::ErrorResponse),
     Status401(models::ErrorResponse),
     Status429(models::ErrorResponse),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`Api::send_signature_request`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SendSignatureRequestError {
+    Status429(models::ErrorResponse),
+    Status409(models::ErrorResponse),
+    Status404(models::ErrorResponse),
+    Status401(models::ErrorResponse),
     UnknownValue(serde_json::Value),
 }
 

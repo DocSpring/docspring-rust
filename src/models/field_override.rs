@@ -249,9 +249,14 @@ pub struct FieldOverride {
     /// The width of a shape's border, in points, a whole number.
     #[serde(rename = "shape_border_width", skip_serializing_if = "Option::is_none")]
     pub shape_border_width: Option<i32>,
-    /// The color of a shape's border, as 6 hex digits without `#`.
-    #[serde(rename = "shape_border_color", skip_serializing_if = "Option::is_none")]
-    pub shape_border_color: Option<String>,
+    /// The color of a shape's border, as 6 hex digits without `#`. Null for no border on a shape with a fill color.
+    #[serde(
+        rename = "shape_border_color",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub shape_border_color: Option<Option<String>>,
     /// The color a shape is filled with, as 6 hex digits without `#`. Null for no fill.
     #[serde(
         rename = "shape_fill_color",

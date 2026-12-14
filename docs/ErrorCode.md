@@ -22,6 +22,7 @@
 | InvalidData | invalid_data |
 | RateLimited | rate_limited |
 | DailyEmailLimitReached | daily_email_limit_reached |
+| SentRecently | sent_recently |
 | SupportFeedbackLimitReached | support_feedback_limit_reached |
 | SupportHelpLimitReached | support_help_limit_reached |
 | SupportTicketLimitReached | support_ticket_limit_reached |

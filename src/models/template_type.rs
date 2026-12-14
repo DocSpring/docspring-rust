@@ -23,6 +23,7 @@ pub enum TemplateType {
     Html,
     Docx,
     PageDesigner,
+    XfaForm,
 
     /// A value this release doesn't know, as the API sent it
     Unknown(String),
@@ -30,8 +31,13 @@ pub enum TemplateType {
 
 impl TemplateType {
     /// The values this release knows
-    pub const VALUES: &'static [TemplateType] =
-        &[Self::Pdf, Self::Html, Self::Docx, Self::PageDesigner];
+    pub const VALUES: &'static [TemplateType] = &[
+        Self::Pdf,
+        Self::Html,
+        Self::Docx,
+        Self::PageDesigner,
+        Self::XfaForm,
+    ];
 
     /// The value as the API sends it
     pub fn as_str(&self) -> &str {
@@ -40,6 +46,7 @@ impl TemplateType {
             Self::Html => "html",
             Self::Docx => "docx",
             Self::PageDesigner => "page_designer",
+            Self::XfaForm => "xfa_form",
             Self::Unknown(value) => value,
         }
     }
@@ -57,6 +64,7 @@ impl From<&str> for TemplateType {
             "html" => Self::Html,
             "docx" => Self::Docx,
             "page_designer" => Self::PageDesigner,
+            "xfa_form" => Self::XfaForm,
             _ => Self::Unknown(value.to_owned()),
         }
     }

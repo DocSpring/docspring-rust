@@ -21,6 +21,7 @@
 | SubmissionCreated | submission.created |
 | SubmissionUpdated | submission.updated |
 | SubmissionExpired | submission.expired |
+| SubmissionCancelled | submission.cancelled |
 | SignatureRequestUpdated | signature_request.updated |
 | CombinedPdfExpired | combined_pdf.expired |
 | JobExpired | job.expired |
